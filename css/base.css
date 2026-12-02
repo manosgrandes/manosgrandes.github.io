@@ -194,7 +194,8 @@ input[type=checkbox], input[type=radio] { width: auto; transform: scale(1.2); ma
 /* ---------- Personajes en capas (parpadean y saludan) ---------- */
 .personaje { position: relative; }
 .personaje .capa { position: absolute; inset: 0; width: 100%; height: 100%; }
-.personaje .ojos { opacity: 0; transition: opacity 45ms ease-in; }
+/* Capa propia en la GPU: el parpadeo solo cambia la opacidad, sin volver a pintar el resto */
+.personaje .ojos { opacity: 0; transition: opacity 45ms ease-in; will-change: opacity; }
 .personaje.parpadeo .ojos { opacity: 1; transition-duration: 35ms; }
 .busto-sofi { aspect-ratio: 560 / 533; }
 .busto-mano { transform-origin: 16.4% 80.6%; }

@@ -22,7 +22,7 @@ export function sofiBusto({ clase = '' } = {}) {
   return `<div class="personaje busto-sofi ${clase}" data-parpadea="2800,6500" role="img" aria-label="Isabella, la doctora de las sonrisas, saludando">
     <img class="capa" src="img/sofi-busto-cuerpo.webp" width="560" height="533" alt="" loading="lazy">
     <img class="capa busto-mano" src="img/sofi-busto-mano.webp" width="560" height="533" alt="" loading="lazy">
-    <img class="capa ojos" src="img/sofi-busto-ojos.webp" width="560" height="533" alt="" loading="lazy">
+    <img class="capa ojos" src="img/sofi-busto-ojos.webp" width="560" height="533" alt="">
   </div>`;
 }
 
@@ -31,7 +31,7 @@ export function isabellaMedio({ clase = '', alt = '' } = {}) {
   const rol = alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"';
   return `<div class="personaje isabella-medio ${clase}" data-parpadea="2800,6500" ${rol}>
     <img class="capa" src="img/isabella-medio-cuerpo.webp" width="620" height="923" alt="" decoding="async" loading="lazy">
-    <img class="capa ojos" src="img/isabella-medio-ojos.webp" width="620" height="923" alt="" decoding="async" loading="lazy">
+    <img class="capa ojos" src="img/isabella-medio-ojos.webp" width="620" height="923" alt="" decoding="async">
   </div>`;
 }
 
@@ -56,7 +56,7 @@ export function dientinVivo({ clase = '', cadaCuanto = '2800,6000', saludaAlPasa
   return `<div class="personaje dientin-vivo ${clase}" data-parpadea="${cadaCuanto}" ${saludaAlPasar ? 'data-saluda-al-pasar' : ''} role="img" aria-label="Dientín, el diente amigo, con su cepillo">
     <img class="capa" src="img/dientin-cuerpo.webp" width="600" height="545" alt="" loading="lazy">
     <img class="capa dientin-mano" src="img/dientin-mano.webp" width="600" height="545" alt="" loading="lazy">
-    <img class="capa ojos" src="img/dientin-ojos.webp" width="600" height="545" alt="" loading="lazy">
+    <img class="capa ojos" src="img/dientin-ojos.webp" width="600" height="545" alt="">
   </div>`;
 }
 
@@ -93,11 +93,12 @@ export function darVida(raiz) {
       luego(parpadear, azar(min, max));
     };
     luego(parpadear, azar(800, Math.min(min, 2500)));
-    escuchar(el, 'pointerenter', () => { if (Date.now() - ultimo > 900) cerrar(); });
+    // Solo con mouse: en pantallas táctiles cada toque disparaba un parpadeo y se veía como un destello.
+    escuchar(el, 'pointerenter', (e) => { if (e.pointerType === 'mouse' && Date.now() - ultimo > 900) cerrar(); });
     if (el.hasAttribute('data-saluda-al-pasar')) {
       let saludando = false;
-      escuchar(el, 'pointerenter', () => {
-        if (saludando) return;
+      escuchar(el, 'pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || saludando) return;
         saludando = true;
         pulso(el, 'saluda', 1900);
         luego(() => { saludando = false; }, 2000);

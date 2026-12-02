@@ -32,6 +32,7 @@ async function navegar() {
     if (r === '/app' || r.startsWith('/app/')) return await capaSistema(r.slice(4));
     location.replace('#/');
   } catch (e) {
+    quitarArranque();
     console.error(e);
     const destino = raiz.querySelector('#vista') || raiz;
     destino.innerHTML = `<section class="tarjeta" style="margin:1rem"><h1>¡Ups!</h1><p>No pudimos cargar esta sección. ${navigator.onLine ? '' : 'Parece que no hay internet.'}</p><p class="suave chico">${esc(e.message)}</p><p><a class="btn" href="#/app">Volver</a></p></section>`;
@@ -48,6 +49,18 @@ async function capaSimple(nombre, cargar) {
   raiz.innerHTML = '';
   limpiar = await vista.render(raiz, new URLSearchParams(location.hash.split('?')[1] || ''));
   raiz.scrollTo({ top: 0, behavior: 'instant' });
+  quitarArranque();
+}
+
+/** Desvanece la pantalla de arranque de index.html cuando la primera vista ya pintó (dos cuadros después). */
+function quitarArranque() {
+  const a = document.getElementById('arranque');
+  if (!a || a.dataset.saliendo) return;
+  a.dataset.saliendo = '1';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    a.style.opacity = '0';
+    setTimeout(() => a.remove(), 400);
+  }));
 }
 
 /** Sistema: verifica la sesión, monta el armazón una vez y pinta el módulo pedido. */
@@ -72,6 +85,7 @@ async function capaSistema(resto) {
   const { contenido, vista } = shell.prepararVista(destino.modulo, destino.opciones);
   const modulo = await destino.cargar();
   limpiar = await modulo.render(vista, destino.params);
+  quitarArranque();
   contenido.focus({ preventScroll: true });
   raiz.scrollTo({ top: 0, behavior: 'instant' });
   // Primera vez de este niño, familia o docente: guía paso a paso con Isabella.

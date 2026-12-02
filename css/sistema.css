@@ -111,7 +111,8 @@ body[data-capa="sistema"] .tarjeta { border: 0; border-radius: 24px; box-shadow:
 .tab-bienvenida h1 { color: var(--tinta); margin: 0 0 .45rem; font-size: clamp(1.7rem, 3.6vw, 2.4rem); }
 .tab-bienvenida p { margin: 0; font-size: 1.05rem; color: #4A4570; max-width: 46ch; }
 .tab-cta { margin-top: 1.3rem; }
-.tab-bienvenida .tab-sofi { width: clamp(150px, 18vw, 210px); height: auto; margin-bottom: -4rem; align-self: end; filter: drop-shadow(0 14px 22px rgba(80, 60, 160, .3)); }
+.tab-bienvenida .tab-sofi { width: clamp(150px, 18vw, 210px); height: auto; margin-bottom: -4rem; align-self: end; }
+.tab-bienvenida .tab-sofi > .capa:not(.ojos) { filter: drop-shadow(0 14px 22px rgba(80, 60, 160, .3)); }
 
 .tab-rapidos { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; background: #fff; border-radius: 26px; padding: 1.1rem; box-shadow: var(--sombra); margin-bottom: 1.4rem; }
 .tab-rapidos a { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-decoration: none; color: var(--tinta); font-weight: 700; font-size: .92rem; padding: .4rem; border-radius: 18px; transition: transform .2s; }

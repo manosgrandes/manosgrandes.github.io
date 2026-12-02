@@ -257,7 +257,9 @@ body[data-capa="landing"] { display: block; background: #26304F; }
 .tj-libro-img { width: min(100%, 600px); height: auto; margin-bottom: 9%; filter: drop-shadow(0 24px 22px rgba(38, 48, 79, .28)); }
 .tj-libros { grid-template-columns: repeat(3, 1fr); align-items: end; gap: 4%; padding-bottom: 10%; }
 .tj-libro { display: block; aspect-ratio: 3 / 4; border-radius: 10px 26px 26px 10px; background: var(--c); box-shadow: 0 20px 30px -18px rgba(38, 48, 79, .5); transform: rotate(calc((var(--i) - 1) * 6deg)) translateY(calc(var(--i) * -8%)); display: grid; place-items: center; padding: 10%; }
-.tj-sofi .personaje { height: 104%; width: auto; max-width: 100%; translate: 0 4%; filter: drop-shadow(0 18px 24px rgba(38, 48, 79, .22)); }
+.tj-sofi .personaje { height: 104%; width: auto; max-width: 100%; translate: 0 4%; }
+/* La sombra va solo en el cuerpo: si va en todo el personaje, cada parpadeo obliga a redibujarla y la imagen destella en el celular */
+.tj-sofi .personaje > .capa:not(.ojos) { filter: drop-shadow(0 18px 24px rgba(38, 48, 79, .22)); }
 .flota { position: absolute; display: block; will-change: transform; }
 .flota svg { display: block; width: 100%; height: auto; }
 .flota .estrella { display: block; aspect-ratio: 1; background: #FFF5DC; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }

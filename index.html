@@ -33,6 +33,12 @@
   <div id="raiz">
     <noscript><p class="tarjeta" style="margin:2rem">Este sitio necesita JavaScript activado para funcionar.</p></noscript>
   </div>
+  <!-- Pantalla de arranque: continúa la del celular (mismo fondo y mismo ícono) y tapa la página
+       mientras se arma, para que no aparezca por partes. js/app.js la desvanece cuando todo está listo. -->
+  <div id="arranque" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FBF8FD;transition:opacity .35s ease">
+    <img src="icons/icon-maskable-512.png" width="120" height="120" alt="" style="width:120px;height:120px;border-radius:28%">
+  </div>
+  <script>setTimeout(function () { var a = document.getElementById('arranque'); if (a) a.remove(); }, 8000);</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
