@@ -2,7 +2,6 @@
 
 import { pantallaInicio, pantallaFinal, festejo, sacudir } from './comun.js';
 import { sonido } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 
 const DIENTES = [
   { c: '#75BDF2', cara: '😁', nota: 523, nombre: 'azul' },
@@ -97,7 +96,6 @@ export function iniciar(zona) {
         sonido('mal');
         sacudir(coro);
         estado.textContent = '😮 ¡Uy!';
-        leer('¡Uy! Esa no era.');
         luego(fin, 1200);
         return;
       }

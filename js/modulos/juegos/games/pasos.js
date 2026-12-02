@@ -2,7 +2,6 @@
 
 import { pantallaInicio, pantallaFinal, festejo, sacudir } from './comun.js';
 import { barajar, sonido } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 
 const CEPILLO = '<img class="emo" src="icons/cepillo.svg" alt="">';
 
@@ -55,7 +54,6 @@ export function iniciar(zona) {
         <p class="centro suave">Toca los pasos en orden: ¿qué va primero?</p>
         <div class="pasos-hechos" id="hechos" aria-live="polite"><span style="background:none;color:var(--tinta-tenue);font-weight:600">Aquí aparecen tus pasos…</span></div>
         <div class="pasos-lista">${tarjetas.map((t) => `<button class="paso-btn" data-i="${t.i}"><span>${t.e}</span><span>${t.n}</span></button>`).join('')}</div>`;
-      leer(`${rutina.nombre}. ¿Qué va primero?`);
       const hechos = zona.querySelector('#hechos');
       zona.querySelectorAll('.paso-btn').forEach((b) => b.addEventListener('click', () => {
         const i = Number(b.dataset.i);
@@ -67,7 +65,6 @@ export function iniciar(zona) {
           festejo(b, `${siguiente}º ✔`);
           const p = rutina.pasos[i];
           hechos.insertAdjacentHTML('beforeend', `<span>${siguiente}. ${p.e}</span>`);
-          leer(p.n);
           if (siguiente === rutina.pasos.length) {
             espera = setTimeout(() => {
               r++;

@@ -137,17 +137,27 @@ export function render(raiz, params) {
       dice('¡Qué bien! Escribe un apodo divertido.');
     });
     $('#cancelar-nuevo', raiz)?.addEventListener('click', () => { pintarNino(); creando(false); });
+    let enviando = false;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // Evita crear el mismo perfil dos veces si se toca el botón repetido mientras se revisa el aula.
+      if (enviando) return;
       const apodo = $('#apodo', raiz).value.trim();
       if (!apodo) return;
+      if (perfiles.apodoEnUso(apodo)) {
+        aviso(`Ya hay un perfil llamado "${apodo}". Tócalo en la lista o escoge otro apodo.`, 'mal');
+        $('#apodo', raiz).focus();
+        return;
+      }
+      enviando = true;
+      form.querySelector('button:not([type=button])').disabled = true;
       const p = perfiles.crear({ apodo, avatar: new FormData(form).get('avatar') });
       const codigo = $('#aula', raiz)?.value.trim().toUpperCase();
       if (codigo) {
         try {
           const { nube } = await import('../../nucleo/cloud.js');
           const nombre = await nube.nombreAula(codigo);
-          if (nombre) perfiles.actualizar(p.id, { aulaCodigo: codigo, aulaNombre: nombre });
+          if (nombre) perfiles.actualizar(p.id, { aulaCodigo: codigo, aulaNombre: nombre, aulasConHistorial: [codigo] });
           else aviso('No encontramos esa aula. Puedes unirte después desde "Mi perfil".', 'mal');
         } catch { aviso('Sin conexión: únete al aula después desde "Mi perfil".', 'mal'); }
       }
@@ -158,12 +168,15 @@ export function render(raiz, params) {
   // ---------- Docente o familia ----------
   const pintarAdulto = async () => {
     const panel = $('#panel-adulto', raiz);
+    // Si ya entró un adulto sin cuenta en este dispositivo, se ofrece su nombre y su rol.
+    const ultimo = sesion.ultimoAdulto();
+    const esFam = ultimo?.rol === 'familia';
     const formLocal = `
       <form id="form-local" class="lg-form">
-        <label class="lg-campo"><span>¿Cómo te llamamos?</span><input id="nombre-local" required maxlength="40" placeholder="Ej.: Profe Marta" autocomplete="nickname"></label>
+        <label class="lg-campo"><span>¿Cómo te llamamos?</span><input id="nombre-local" required maxlength="40" placeholder="Ej.: Profe Marta o Familia Gómez" autocomplete="nickname" value="${esc(ultimo?.nombre || '')}"></label>
         <div class="lg-roles" role="radiogroup" aria-label="Soy">
-          <label><input type="radio" name="rol" value="docente" checked><span>${icono('escuela', { tam: 22 })}<b>Docente</b></span></label>
-          <label><input type="radio" name="rol" value="familia"><span>${icono('guias', { tam: 22 })}<b>Familia</b></span></label>
+          <label><input type="radio" name="rol" value="docente" ${esFam ? '' : 'checked'}><span>${icono('escuela', { tam: 22 })}<b>Docente</b></span></label>
+          <label><input type="radio" name="rol" value="familia" ${esFam ? 'checked' : ''}><span>${icono('guias', { tam: 22 })}<b>Familia</b></span></label>
         </div>
         <button class="btn btn-grande lg-ancho">Entrar ${icono('flecha', { tam: 18 })}</button>
       </form>`;

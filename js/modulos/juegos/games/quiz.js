@@ -1,8 +1,7 @@
-// Juego: Preguntas de Dientín (con lectura en voz alta).
+// Juego: Preguntas de Dientín.
 
 import { pantallaInicio, pantallaFinal, festejo, sacudir } from './comun.js';
 import { barajar, sonido, esc } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 
 const PREGUNTAS = [
   { p: '¿Cuántas veces al día debes cepillarte los dientes como mínimo?', r: ['Dos veces, y la de la noche es muy importante', 'Una vez a la semana', 'Solo cuando me duele'], ok: 0 },
@@ -35,20 +34,17 @@ export function iniciar(zona) {
       zona.innerHTML = `
         <div class="marcador"><span>❓ ${i + 1} / ${N}</span><span>✅ ${aciertos}</span></div>
         <div class="pila" style="max-width:700px;margin:0 auto">
-          <div class="fila entre"><p class="pregunta" style="margin:0">${esc(q.p)}</p><button class="btn btn-mini" id="oir">🔊 Escuchar</button></div>
+          <div class="fila entre"><p class="pregunta" style="margin:0">${esc(q.p)}</p></div>
           <div class="respuestas">${q.opciones.map((o, k) => `<button class="btn btn-claro" data-k="${k}"><b>${'ABC'[k]}</b> ${esc(o.texto)}</button>`).join('')}</div>
         </div>`;
-      const leerPregunta = () => leer(`${q.p} ${q.opciones.map((o, k) => `${'ABC'[k]}: ${o.texto}.`).join(' ')}`);
-      zona.querySelector('#oir').addEventListener('click', leerPregunta);
-      leerPregunta();
       zona.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
         const o = q.opciones[b.dataset.k];
         zona.querySelectorAll('[data-k]').forEach((x, k) => {
           x.disabled = true;
           if (q.opciones[k].ok) x.classList.add('correcta');
         });
-        if (o.ok) { aciertos++; sonido('bien'); festejo(b, '¡Bien! ⭐'); leer('¡Correcto!'); }
-        else { b.classList.add('incorrecta'); sacudir(b); sonido('mal'); leer(`La respuesta es: ${q.opciones.find((x) => x.ok).texto}`); }
+        if (o.ok) { aciertos++; sonido('bien'); festejo(b, '¡Bien! ⭐'); }
+        else { b.classList.add('incorrecta'); sacudir(b); sonido('mal'); }
         espera = setTimeout(() => {
           i++;
           if (i < N) mostrar();
@@ -66,7 +62,7 @@ export function iniciar(zona) {
   pantallaInicio(zona, {
     titulo: 'Preguntas de Dientín',
     icono: '❓',
-    instrucciones: 'Dientín te hará 6 preguntas. Escucha bien y escoge la respuesta correcta. Si aún no sabes leer, pide a un adulto que juegue contigo.',
+    instrucciones: 'Dientín te hará 6 preguntas. Lee bien y escoge la respuesta correcta. Si aún no sabes leer, pide a un adulto que juegue contigo.',
     alEmpezar: empezar,
   });
   return () => clearTimeout(espera);

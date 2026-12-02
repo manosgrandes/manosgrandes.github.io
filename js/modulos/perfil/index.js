@@ -1,6 +1,7 @@
 // "¿Quién juega?": perfiles de niños en el dispositivo, medallas, unión a un aula y ranking.
 
-import { perfiles, progreso, medallas, todasLasMedallas, AVATARES, JUEGOS } from '../../nucleo/store.js';
+import { perfiles, progreso, medallas, todasLasMedallas, AVATARES, JUEGOS, JUEGOS_ANTERIORES } from '../../nucleo/store.js';
+import { CUENTOS_BASE } from '../cuentos/datos.js';
 import { nubeActiva } from '../../config.js';
 import { esc, aviso, estrellas, $, fechaCorta, avatarHTML } from '../../nucleo/util.js';
 import { dientinDice } from '../../nucleo/character.js';
@@ -39,6 +40,7 @@ export function render(app) {
       const d = new FormData(e.target);
       const apodo = String(d.get('apodo')).trim();
       if (!apodo) return;
+      if (perfiles.apodoEnUso(apodo)) return aviso(`Ya hay un perfil llamado "${apodo}". Escoge otro apodo.`, 'mal');
       perfiles.crear({ apodo, avatar: d.get('avatar') });
       aviso(`¡Bienvenido, ${apodo}!`);
       pintar();
@@ -46,6 +48,16 @@ export function render(app) {
     if (activo) conectarDetalle(activo, pintar);
   };
   pintar();
+}
+
+/** Nombre legible de una actividad: "juego:quiz" → "Preguntas de Dientín", "cuento:hilo-magico" → "Cuento: El hilo mágico". */
+function nombreActividad(actividad) {
+  if (JUEGOS[actividad] || JUEGOS_ANTERIORES[actividad]) return JUEGOS[actividad] || JUEGOS_ANTERIORES[actividad];
+  if (actividad.startsWith('cuento:')) {
+    const c = CUENTOS_BASE.find((x) => x.id === actividad.slice(7));
+    return c ? `Cuento: ${c.titulo}` : 'Un cuento';
+  }
+  return actividad;
 }
 
 function detalle(p) {
@@ -60,7 +72,7 @@ function detalle(p) {
     <div class="rejilla" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">
       ${todasLasMedallas.map((m) => `<div class="medalla ${ganadas.includes(m.id) ? '' : 'bloqueada'}"><span class="icono">${m.icono}</span>${m.nombre}</div>`).join('')}
     </div>
-    ${ultimos.length ? `<h3>Lo último que hiciste</h3><ul>${ultimos.map((u) => `<li>${esc(JUEGOS[u.actividad] || u.actividad.replace('cuento:', 'Cuento: '))} — ${estrellas(u.estrellas)} <span class="suave chico">${fechaCorta(u.fecha)}</span></li>`).join('')}</ul>` : ''}
+    ${ultimos.length ? `<h3>Lo último que hiciste</h3><ul>${ultimos.map((u) => `<li>${esc(nombreActividad(u.actividad))} —${estrellas(u.estrellas)} <span class="suave chico">${fechaCorta(u.fecha)}</span></li>`).join('')}</ul>` : ''}
 
     <h3>Mi aula</h3>
     ${nubeActiva() ? `
@@ -90,7 +102,10 @@ function conectarDetalle(p, pintar) {
   $('#borrar')?.addEventListener('click', () => {
     if (confirm(`¿Borrar el perfil "${p.apodo}" y todas sus estrellas de este dispositivo? No se puede deshacer.`)) {
       perfiles.borrar(p.id);
-      pintar();
+      try { localStorage.removeItem(`mgdc:guia:nino:${p.id}`); } catch { /* sin almacenamiento */ }
+      // Sin perfil activo la sesión de niño ya no es válida: vuelve a "¿Quién va a jugar?".
+      aviso('Perfil borrado.');
+      location.hash = '#/entrar';
     }
   });
   $('#sonido')?.addEventListener('click', () => {
@@ -105,6 +120,7 @@ function conectarDetalle(p, pintar) {
       const nombre = await nube.nombreAula(codigo);
       if (!nombre) return aviso('No encontramos esa aula. Revisa el código.', 'mal');
       perfiles.actualizar(p.id, { aulaCodigo: codigo, aulaNombre: nombre });
+      progreso.subirHistorial(p.id, codigo);
       aviso(`¡Te uniste a ${nombre}!`);
       pintar();
     } catch (err) {

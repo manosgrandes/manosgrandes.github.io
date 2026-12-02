@@ -28,7 +28,7 @@ export async function render(app) {
 
   app.innerHTML = `
   ${esAdulto ? '<div class="fila" style="justify-content:flex-end"><a class="btn btn-sol" href="#/app/cuentos/nuevo">➕ Cargar o crear un cuento</a></div>' : ''}
-  ${dientinDice('Escoge un cuento. Puedo leértelo en voz alta. ¡Léanlo en familia!')}
+  ${dientinDice('Escoge un cuento y pasa las páginas. ¡Léanlo en familia y gana estrellas al terminar!')}
   <div class="fila" style="margin:1.2rem 0" role="group" aria-label="Filtrar por tema">
     <button class="btn btn-mini" data-f="todos">Todos</button>
     ${Object.entries(TEMAS).map(([k, t]) => `<button class="btn btn-mini" data-f="${k}">${t.nombre}</button>`).join('')}
@@ -49,7 +49,7 @@ export async function render(app) {
     const lista = locales.filter((c) => filtro === 'todos' || c.tema === filtro);
     if (!esAdulto && !lista.length) { app.querySelector('#locales').innerHTML = ''; return; }
     app.querySelector('#locales').innerHTML = `
-      <h2 style="margin-top:2rem">Cuentos guardados en este dispositivo</h2>
+      <h2 class="titulo-seccion">Cuentos guardados en este dispositivo</h2>
       ${lista.length ? `<div class="rejilla">${lista.map((c) => tarjeta({
         href: `#/app/cuentos/local/${c.id}`, titulo: c.titulo, tema: c.tema, edad: c.edad, portada: c.paginas.find((x) => x.imagen)?.imagen,
         leido: leidos[`cuento:${c.id}`], extra: `<p class="chico suave" style="margin:.3rem 0 0">${c.paginas.length} páginas · solo aquí</p>`,
@@ -59,7 +59,7 @@ export async function render(app) {
     if (!nubeActiva()) return;
     const lista = compartidos.filter((c) => filtro === 'todos' || c.tema === filtro);
     app.querySelector('#compartidos').innerHTML = `
-      <h2 style="margin-top:2rem">Biblioteca compartida</h2>
+      <h2 class="titulo-seccion">Biblioteca compartida</h2>
       ${lista.length ? `<div class="rejilla">${lista.map((c) => tarjeta({
         href: `#/app/cuentos/nube/${c.id}`, titulo: c.titulo, tema: c.tema, edad: c.edad, portada: c.portada, leido: leidos[`cuento:${c.id}`],
         extra: c.autor_texto ? `<p class="chico suave" style="margin:.3rem 0 0">${esc(c.autor_texto)}</p>` : '',

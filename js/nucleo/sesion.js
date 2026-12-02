@@ -10,6 +10,7 @@
 import { perfiles } from './store.js';
 
 const K = 'mgdc:sesion';
+const K_ADULTO = 'mgdc:ultimo-adulto';
 
 const leer = () => {
   try { return JSON.parse(localStorage.getItem(K)); } catch { return null; }
@@ -27,6 +28,10 @@ export const sesion = {
   /** @param {'nino'|'adulto'|'invitado'} tipo  @param {{nombre?:string, rol?:'docente'|'familia', nube?:boolean}} datos */
   iniciar(tipo, datos = {}) {
     if (tipo !== 'nino') perfiles.activar(null);
+    // El último adulto sin cuenta se recuerda para volver a entrar tras "Cambiar de usuario".
+    if (tipo === 'adulto' && !datos.nube) {
+      try { localStorage.setItem(K_ADULTO, JSON.stringify({ nombre: datos.nombre || '', rol: datos.rol })); } catch { /* sin almacenamiento */ }
+    }
     localStorage.setItem(K, JSON.stringify({ tipo, ...datos, desde: new Date().toISOString() }));
     window.dispatchEvent(new CustomEvent('mgdc:sesion'));
   },
@@ -39,6 +44,19 @@ export const sesion = {
       try { await (await import('./cloud.js')).nube.salir(); } catch { /* sin conexión */ }
     }
     window.dispatchEvent(new CustomEvent('mgdc:sesion'));
+  },
+
+  /** Nombre y rol del último adulto que entró sin cuenta en este dispositivo (o null). */
+  ultimoAdulto() {
+    try { return JSON.parse(localStorage.getItem(K_ADULTO)); } catch { return null; }
+  },
+
+  /** Pone la sesión de adulto al día con su cuenta en la nube (nombre y rol), si cambiaron. */
+  sincronizar(u) {
+    const s = leer();
+    if (!u || s?.tipo !== 'adulto') return;
+    if (s.nube && s.rol === u.rol && s.nombre === u.nombre) return;
+    this.iniciar('adulto', { nombre: u.nombre, rol: u.rol, nube: true });
   },
 
   /** Nombre y avatar para mostrar en la barra superior. */

@@ -4,6 +4,7 @@
 import { nubeActiva } from '../../config.js';
 import { esc, aviso, fechaCorta, aCSV, descargar, $ } from '../../nucleo/util.js';
 import { JUEGOS } from '../../nucleo/store.js';
+import { ilusTitulo } from '../../nucleo/ilustraciones.js';
 
 export async function render(app) {
   if (!nubeActiva()) {
@@ -31,7 +32,7 @@ export async function render(app) {
     </details>
 
     <section class="tarjeta pila" style="margin-top:1.5rem" id="docentes-pendientes">
-      <h2>👩‍🏫 Docentes por aprobar (${docentes.length})</h2>
+      <h2>${ilusTitulo('docentes')}Docentes por aprobar (${docentes.length})</h2>
       <p class="suave chico">Verifica que sea un docente real (por ejemplo, por su correo institucional) antes de aprobarlo. Si lo rechazas, su cuenta queda como "familia".</p>
       ${docentes.map((d) => `<div class="fila entre" style="border-bottom:1px solid #EAF0FA;padding:.5rem 0">
         <div><strong>${esc(d.nombre || 'Sin nombre')}</strong> <span class="suave chico">· ${esc(d.correo)} · ${fechaCorta(d.creado)}</span></div>
@@ -40,7 +41,7 @@ export async function render(app) {
     </section>
 
     <section class="tarjeta pila" style="margin-top:1.5rem">
-      <h2>📚 Cuentos por aprobar (${pendientes.length})</h2>
+      <h2>${ilusTitulo('cuentos')}Cuentos por aprobar (${pendientes.length})</h2>
       <p class="suave chico">Revisa que el contenido sea apropiado para niños y que los derechos permitan publicarlo.</p>
       ${pendientes.map((c) => `<div class="fila entre" style="border-bottom:1px solid #EAF0FA;padding:.5rem 0">
         <div><strong>${esc(c.titulo)}</strong> <span class="suave chico">${esc(c.autor_texto)} · ${esc(c.edad)} · ${fechaCorta(c.creado)}</span><br><span class="chico">Derechos: ${esc(c.licencia)}</span></div>
@@ -50,7 +51,7 @@ export async function render(app) {
     </section>
 
     <section class="tarjeta pila" style="margin-top:1.5rem">
-      <h2>🚩 Foro: mensajes reportados</h2>
+      <h2>${ilusTitulo('foro')}Foro: mensajes reportados</h2>
       ${[...reportados.temas.map((t) => ({ ...t, tabla: 'foro_temas', texto: `${t.titulo}: ${t.cuerpo}`, enlace: t.id })),
          ...reportados.resp.map((r) => ({ ...r, tabla: 'foro_respuestas', texto: r.cuerpo, enlace: r.tema_id }))]
         .map((m) => `<div class="fila entre" style="border-bottom:1px solid #EAF0FA;padding:.5rem 0">
@@ -59,7 +60,7 @@ export async function render(app) {
     </section>
 
     <section class="tarjeta pila" style="margin-top:1.5rem">
-      <div class="fila entre"><h2 style="margin:0">✉️ Mensajes de contacto (${mensajes.length})</h2><button class="btn btn-mini" id="boletin">⬇️ Suscriptores del boletín (CSV)</button></div>
+      <div class="fila entre"><h2 style="margin:0">${ilusTitulo('contacto')}Mensajes de contacto (${mensajes.length})</h2><button class="btn btn-mini" id="boletin">⬇️ Suscriptores del boletín (CSV)</button></div>
       ${mensajes.map((m) => `<details><summary>${esc(m.nombre)} · ${esc(m.perfil)} · ${fechaCorta(m.creado)}${m.boletin ? ' · 📰' : ''}</summary>
         <p><a href="mailto:${esc(m.correo)}">${esc(m.correo)}</a></p><p style="white-space:pre-wrap">${esc(m.mensaje)}</p>
         <button class="btn btn-mini btn-coral" data-borrar-msj="${m.id}">Borrar</button></details>`).join('') || '<p class="suave">Sin mensajes.</p>'}

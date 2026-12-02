@@ -4,6 +4,7 @@ import { nubeActiva } from '../../config.js';
 import { esc, aviso, $ } from '../../nucleo/util.js';
 import { dientinDice } from '../../nucleo/character.js';
 import { sesion } from '../../nucleo/sesion.js';
+import { ilusTitulo } from '../../nucleo/ilustraciones.js';
 
 export async function render(app) {
   if (!nubeActiva()) {
@@ -34,9 +35,10 @@ export async function render(app) {
     }
 
     if (u) {
+      sesion.sincronizar(u);
       app.innerHTML = `
       <section class="tarjeta pila" style="max-width:640px;margin:0 auto">
-        <h2>👤 Hola, ${esc(u.nombre)}</h2>
+        <h2>${ilusTitulo('cuenta')}Hola, ${esc(u.nombre)}</h2>
         <p>Cuenta de <strong>${u.rol === 'docente' ? 'docente' : 'familia'}</strong>${u.admin ? ' · <strong>administrador</strong>' : ''} · ${esc(u.correo)}</p>
         <div class="fila">
           ${u.rol === 'docente' ? '<a class="btn" href="#/app/docentes">📊 Panel docente</a>' : ''}
@@ -102,7 +104,12 @@ export async function render(app) {
           nombre: $('#r-nombre', app).value.trim(), rol: $('#r-rol', app).value,
           correo: $('#r-correo', app).value.trim(), clave: $('#r-clave', app).value,
         });
-        if (r.session) { aviso('¡Cuenta creada!'); pintar(); }
+        if (r.session) {
+          const yo = await nube.usuario();
+          sesion.iniciar('adulto', { nombre: yo.nombre, rol: yo.rol, nube: true });
+          aviso(yo.rol === 'docente' && !yo.aprobado ? '¡Cuenta creada! Un administrador debe aprobarla para que puedas crear aulas.' : '¡Cuenta creada!');
+          pintar();
+        }
         else aviso('¡Cuenta creada! Revisa tu correo para confirmarla.');
       } catch (err) { aviso(nube.mensajeError(err), 'mal'); }
     });

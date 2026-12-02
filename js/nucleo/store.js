@@ -31,8 +31,24 @@ export const JUEGOS = {
   'juego:quiz': 'Preguntas de Dientín',
 };
 
+// Juegos que ya no están en la lista, pero cuyo progreso puede seguir guardado en el dispositivo.
+export const JUEGOS_ANTERIORES = {
+  'juego:atrapa': 'Lluvia de comida sana',
+  'juego:pasos': 'Paso a paso',
+  'juego:sombras': 'Las sombras de la sonrisa',
+  'juego:musica': 'Los dientes cantores',
+  'juego:contar': 'Cuenta con Dientín',
+};
+
+const normalizar = (t) => String(t || '').trim().toLocaleLowerCase('es');
+
 export const perfiles = {
   lista: () => leer(K.perfiles, []),
+  /** ¿Ya hay otro perfil con ese apodo en el dispositivo? (sin distinguir mayúsculas) */
+  apodoEnUso(apodo) {
+    const a = normalizar(apodo).slice(0, 20);
+    return this.lista().some((p) => normalizar(p.apodo) === a);
+  },
   activo() {
     const id = localStorage.getItem(K.activo);
     return this.lista().find((p) => p.id === id) || null;
@@ -75,6 +91,24 @@ export const progreso = {
     return medallas(p.id).filter((m) => !antes.includes(m.id));
   },
 
+  /**
+   * Al unirse a un aula, envía también lo que el niño ya había jugado en este dispositivo,
+   * para que su profe vea sus estrellas desde el primer momento. Cada aula recibe el
+   * historial una sola vez (si sale y vuelve a entrar no se duplica).
+   */
+  subirHistorial(perfilId, aulaCodigo) {
+    const p = perfiles.lista().find((x) => x.id === perfilId);
+    if (!p || !aulaCodigo || !nubeActiva()) return;
+    const subidas = p.aulasConHistorial || [];
+    if (subidas.includes(aulaCodigo)) return;
+    const regs = this.de(perfilId);
+    if (regs.length) {
+      escribir(K.pendientes, [...leer(K.pendientes, []), ...regs.map((r) => ({ ...r, apodo: p.apodo, aulaCodigo }))]);
+    }
+    perfiles.actualizar(perfilId, { aulasConHistorial: [...subidas, aulaCodigo] });
+    sincronizarPendientes();
+  },
+
   resumen(perfilId) {
     const regs = this.de(perfilId);
     const mejor = {};
@@ -103,19 +137,41 @@ export function medallas(perfilId) {
 export const todasLasMedallas = MEDALLAS;
 
 /** Envía a la nube los resultados pendientes. Se llama al registrar y al volver internet. */
-export async function sincronizarPendientes() {
-  const cola = leer(K.pendientes, []);
-  if (!cola.length || !nubeActiva() || !navigator.onLine) return;
-  const { nube } = await import('./cloud.js');
-  const restantes = [];
-  for (const r of cola) {
+// Solo un envío a la vez: si dos juegos terminan seguidos, el segundo espera al primero
+// (antes ambos leían la misma cola y subían dos veces el mismo resultado).
+let enviando = null;
+let otraVuelta = false;
+
+export function sincronizarPendientes() {
+  if (enviando) { otraVuelta = true; return enviando; }
+  enviando = (async () => {
     try {
-      await nube.registrarProgreso(r);
-    } catch (e) {
-      // Aula inexistente: se descarta; otros errores se reintentan luego.
-      if (!String(e.message).includes('aula_no_existe')) restantes.push(r);
+      do {
+        otraVuelta = false;
+        const cola = leer(K.pendientes, []);
+        if (!cola.length || !nubeActiva() || !navigator.onLine) return;
+        const { nube } = await import('./cloud.js');
+        const listos = new Set();
+        let sinConexion = false;
+        for (const r of cola) {
+          try {
+            await nube.registrarProgreso(r);
+            listos.add(r);
+          } catch (e) {
+            // Aula inexistente: se descarta; otros errores se reintentan luego.
+            if (String(e.message).includes('aula_no_existe')) listos.add(r);
+            else sinConexion = true;
+          }
+        }
+        // Se vuelve a leer la cola: pudieron llegar resultados nuevos mientras se enviaba.
+        const enviados = new Set([...listos].map((r) => `${r.id}|${r.aulaCodigo}`));
+        escribir(K.pendientes, leer(K.pendientes, []).filter((r) => !enviados.has(`${r.id}|${r.aulaCodigo}`)));
+        if (sinConexion) return;
+      } while (otraVuelta);
+    } finally {
+      enviando = null;
     }
-  }
-  escribir(K.pendientes, restantes);
+  })();
+  return enviando;
 }
 window.addEventListener('online', sincronizarPendientes);

@@ -4,8 +4,40 @@
     {
       "name": "sitio",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5181", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5181",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 5181
+    },
+    {
+      "name": "sitio-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5190",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 5190,
+      "autoPort": false
+    },
+    {
+      "name": "sitio-3",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5195",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 5195,
+      "autoPort": false
     }
   ]
 }

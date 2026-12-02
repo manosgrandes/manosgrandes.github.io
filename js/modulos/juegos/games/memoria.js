@@ -2,7 +2,6 @@
 
 import { pantallaInicio, pantallaFinal, festejo, sacudir } from './comun.js';
 import { barajar, sonido } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 
 const FICHAS = [
   { e: '<img class="emo" src="icons/cepillo.svg" alt="">', n: 'Cepillo de dientes' },
@@ -48,7 +47,6 @@ export function iniciar(zona) {
         zona.querySelector('#par').textContent = parejas;
         sonido('bien');
         festejo(d, '¡Pareja! ✨');
-        leer(c.n);
         if (parejas === FICHAS.length) {
           const seg = Math.round((Date.now() - inicio) / 1000);
           const est = intentos <= 12 ? 3 : intentos <= 18 ? 2 : 1;

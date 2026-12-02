@@ -6,8 +6,11 @@ import { GRUPOS, modulosPara } from './modulos.js';
 import { sesion } from '../../nucleo/sesion.js';
 import { nubeActiva } from '../../config.js';
 import { esc, $, avatarHTML } from '../../nucleo/util.js';
-import { SOFI } from '../../nucleo/sofi.js';
+import { isabellaAvatar, darVida } from '../../nucleo/sofi.js';
+import { rotarConsejos } from '../../nucleo/consejos.js';
 import { icono } from '../../nucleo/iconos.js';
+import { ilustracion } from '../../nucleo/ilustraciones.js';
+import { mostrarInstalar, puedeOfrecer } from '../../nucleo/instalar.js';
 
 let raizActual = null;
 let esAdmin = false;
@@ -16,6 +19,11 @@ let relojAvisos = null;
 
 export function montado(raiz) {
   return raizActual === raiz && raiz.querySelector('.sis');
+}
+
+/** La raíz del sistema solo si el armazón sigue en pantalla (el login, por ejemplo, la reemplaza). */
+function raizViva() {
+  return raizActual?.isConnected && raizActual.querySelector('.sis') ? raizActual : null;
 }
 
 export function montar(raiz) {
@@ -29,8 +37,8 @@ export function montar(raiz) {
       </a>
       <nav id="sis-nav" class="sis-nav"></nav>
       <div class="sis-consejo">
-        <img src="${SOFI.cara}" alt="" width="40" height="40">
-        <div><strong>Consejo de Sofi</strong><p id="consejo"></p></div>
+        ${isabellaAvatar({ tam: 44 })}
+        <div><strong>Consejo de Isabella</strong><p id="consejo"></p></div>
       </div>
     </aside>
     <div class="sis-velo" id="velo" hidden></div>
@@ -45,8 +53,9 @@ export function montar(raiz) {
           </button>
           <div class="sis-menu-usuario" id="menu-usuario" role="menu" hidden>
             <span id="menu-mi-espacio"></span>
+            <button role="menuitem" id="instalar-app" class="sis-menu-instalar">${icono('celular', { tam: 18 })} Instalar la app en el celular</button>
+            <button role="menuitem" id="ver-guia">${icono('ayuda', { tam: 18 })} Ver la guía otra vez</button>
             <a role="menuitem" href="#/entrar">${icono('cambiar', { tam: 18 })} Cambiar de usuario</a>
-            <a role="menuitem" href="#/">${icono('web', { tam: 18 })} Ver la página de inicio</a>
             <button role="menuitem" id="salir">${icono('salir', { tam: 18 })} Salir del sistema</button>
           </div>
         </div>
@@ -57,6 +66,7 @@ export function montar(raiz) {
 
     <nav class="sis-tabbar" id="tabbar" aria-label="Módulos principales"></nav>
   </div>`;
+  darVida($('.sis-consejo', raiz));
 
   const abrir = (si) => {
     $('#lateral', raiz).classList.toggle('abierto', si);
@@ -77,9 +87,16 @@ export function montar(raiz) {
     btn.setAttribute('aria-expanded', String(!menu.hidden));
   });
   document.addEventListener('click', () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); });
+  $('#ver-guia', raiz).addEventListener('click', () => import('./guia.js').then((g) => g.mostrar()));
+  // "Instalar la app": se oculta si ya se está usando como app instalada.
+  const botonInstalar = $('#instalar-app', raiz);
+  const pintarInstalar = () => { if (botonInstalar.isConnected) botonInstalar.hidden = !puedeOfrecer(); };
+  botonInstalar.addEventListener('click', () => { menu.hidden = true; mostrarInstalar(); });
+  window.addEventListener('mgdc:instalar', pintarInstalar);
+  pintarInstalar();
   $('#salir', raiz).addEventListener('click', async () => {
     await sesion.cerrar();
-    location.hash = '#/';
+    location.hash = '#/entrar'; // al login; desde ahí, "← Inicio" lleva a la página pública
   });
 
   const red = () => { const r = $('#estado-red', raiz); if (r) r.hidden = navigator.onLine; };
@@ -87,20 +104,15 @@ export function montar(raiz) {
   window.addEventListener('offline', red);
   red();
 
-  const consejos = [
-    'Cepíllate dos veces al día. ¡El de la noche es el más importante!',
-    'El agua es la mejor bebida para tus dientes.',
-    'Pide a un adulto que repase tu cepillado.',
-    'Cambia tu cepillo cada tres meses.',
-    'Las frutas crujientes son amigas de tus dientes.',
-  ];
-  $('#consejo', raiz).textContent = consejos[new Date().getDate() % consejos.length];
+  rotarConsejos($('#consejo', raiz));
 
   // Saber si es administrador (solo con nube y sesión de adulto con cuenta).
   esAdmin = false;
   const s = sesion.actual();
   if (s?.nube && nubeActiva()) {
     import('../../nucleo/cloud.js').then(({ nube }) => nube.usuario()).then((u) => {
+      // Si el rol cambió en la nube (p. ej. docente rechazado → familia), la sesión se pone al día.
+      sesion.sincronizar(u);
       esAdmin = Boolean(u?.admin);
       if (esAdmin) { pintarMenu(); revisarAvisos(); }
     }).catch(() => {});
@@ -112,7 +124,7 @@ export function montar(raiz) {
 /** Cuenta lo pendiente del administrador y lo muestra como globo en el menú (se revisa cada minuto). */
 export async function revisarAvisos() {
   clearTimeout(relojAvisos);
-  if (!esAdmin || !raizActual?.isConnected) return;
+  if (!esAdmin || !raizViva()) return;
   try {
     const { nube } = await import('../../nucleo/cloud.js');
     const a = await nube.avisosAdmin();
@@ -125,17 +137,18 @@ export async function revisarAvisos() {
 let moduloActivo = 'inicio';
 
 function pintarMenu() {
-  const raiz = raizActual;
+  const raiz = raizViva();
   const s = sesion.actual();
   if (!raiz || !s) return;
   // "Mi perfil" y "Mi cuenta" viven en el menú del usuario (arriba a la derecha), no en la navegación.
   const EN_MENU_USUARIO = ['perfil', 'cuenta'];
-  const todos = modulosPara(s.tipo, esAdmin);
+  $('#ver-guia', raiz).hidden = s.tipo === 'invitado';
+  const todos = modulosPara(s.tipo, esAdmin, s.rol);
   const mods = todos.filter((m) => !EN_MENU_USUARIO.includes(m.id));
   $('#menu-mi-espacio', raiz).innerHTML = todos.filter((m) => EN_MENU_USUARIO.includes(m.id))
-    .map((m) => `<a role="menuitem" class="sis-menu-destacado" href="#/app/${m.id}" ${m.id === moduloActivo ? 'aria-current="page"' : ''}>${icono(m.ico, { tam: 18 })} ${m.id === 'perfil' ? 'Configurar mi perfil' : 'Configurar mi cuenta'}</a>`).join('');
+    .map((m) => `<a role="menuitem" class="sis-menu-destacado" href="#/app/${m.id}" ${m.id === moduloActivo ? 'aria-current="page"' : ''}><span class="sis-menu-ilus">${ilustracion(m.id)}</span> ${m.id === 'perfil' ? 'Configurar mi perfil' : 'Configurar mi cuenta'}</a>`).join('');
   const enlace = (m) => `<a href="#/app${m.id === 'inicio' ? '' : `/${m.id}`}" data-mod="${m.id}" style="--c:${m.color};--t:${m.tinte}" ${m.id === moduloActivo ? 'aria-current="page"' : ''}>
-      <span class="sis-ico">${icono(m.ico, { tam: 18 })}</span><span>${esc(m.corto || m.titulo)}</span>${m.id === 'admin' && pendientesAdmin ? `<span class="sis-globo" aria-label="${pendientesAdmin} pendientes">${pendientesAdmin}</span>` : ''}</a>`;
+      <span class="sis-ico">${ilustracion(m.id) || icono(m.ico, { tam: 18 })}</span><span>${esc(m.corto || m.titulo)}</span>${m.id === 'admin' && pendientesAdmin ? `<span class="sis-globo" aria-label="${pendientesAdmin} pendientes">${pendientesAdmin}</span>` : ''}</a>`;
   const grupos = Object.entries(GRUPOS).map(([g, nombre]) => {
     const lista = mods.filter((m) => m.grupo === g);
     return lista.length ? `<p class="sis-grupo">${nombre}</p>${lista.map(enlace).join('')}` : '';
@@ -144,13 +157,13 @@ function pintarMenu() {
 
   const principales = ['inicio', 'juegos', 'cuentos', s.tipo === 'nino' ? 'recordatorios' : 'guias'];
   $('#tabbar', raiz).innerHTML = principales.map((id) => mods.find((m) => m.id === id)).filter(Boolean)
-    .map((m) => `<a href="#/app${m.id === 'inicio' ? '' : `/${m.id}`}" data-mod="${m.id}" ${m.id === moduloActivo ? 'aria-current="page"' : ''}><span class="sis-ico">${icono(m.ico, { tam: 22 })}</span><small>${esc(m.corto || m.titulo)}</small></a>`).join('')
+    .map((m) => `<a href="#/app${m.id === 'inicio' ? '' : `/${m.id}`}" data-mod="${m.id}" ${m.id === moduloActivo ? 'aria-current="page"' : ''}><span class="sis-ico">${ilustracion(m.id) || icono(m.ico, { tam: 22 })}</span><small>${esc(m.corto || m.titulo)}</small></a>`).join('')
     + `<button type="button" id="tab-mas" aria-controls="lateral"><span class="sis-ico">${icono('menu', { tam: 22 })}</span><small>Más</small></button>`;
   $('#tab-mas', raiz).addEventListener('click', () => $('#abrir-menu', raiz).click());
 }
 
 export function pintarUsuario() {
-  const raiz = raizActual;
+  const raiz = raizViva();
   const id = sesion.identidad();
   if (!raiz || !id) return;
   $('#u-ava', raiz).innerHTML = avatarHTML(id.avatar);
@@ -162,6 +175,7 @@ export function pintarUsuario() {
 export function prepararVista(modulo, { encabezado }) {
   const raiz = raizActual;
   moduloActivo = modulo.id;
+  $('.sis', raiz).dataset.modulo = modulo.id;
   raiz.querySelectorAll('[data-mod]').forEach((a) => {
     if (a.dataset.mod === modulo.id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -171,9 +185,10 @@ export function prepararVista(modulo, { encabezado }) {
 
   const contenido = $('#contenido', raiz);
   contenido.innerHTML = encabezado
-    ? `<header class="mod-cabecera" style="--c:${modulo.color};--t:${modulo.tinte}">
+    ? `<header class="mod-cabecera" data-mod="${modulo.id}" style="--c:${modulo.color};--t:${modulo.tinte}">
+        <span class="mod-chispas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <div><h1>${esc(modulo.titulo)}</h1><p>${esc(modulo.desc)}</p></div>
-        <span class="mod-arte" aria-hidden="true">${modulo.icono}</span>
+        <span class="mod-arte" aria-hidden="true">${ilustracion(modulo.id) || modulo.icono}</span>
       </header><div id="vista" class="vista"></div>`
     : '<div id="vista" class="vista"></div>';
   return { contenido, vista: $('#vista', contenido) };

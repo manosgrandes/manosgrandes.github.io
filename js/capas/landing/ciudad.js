@@ -12,8 +12,8 @@ const PUERTAS = ['#F2B4CC', '#75BDF2', '#91D9B5', '#FFD98A', '#FFA995', '#B8A5ED
 const CARA = { z: 132, x: 0, y: 20, r: 18 };
 const BOCA = { y: 13.2, ancho: 9.2, alto: 4.4 };
 const DIENTES = 6;
-// Tira de cuadros del video de la enfermera patinando de espaldas (10 columnas, 250×300 cada cuadro).
-const PATINA = { n: 67, col: 10, w: 250, h: 300, fps: 12 };
+// Tira de cuadros del video de la enfermera patinando de espaldas (99 cuadros a 15 fps, 10 columnas, 398×440 cada cuadro).
+const PATINA = { n: 99, col: 10, w: 398, h: 440, fps: 15 };
 const FALTA = 3; // índice del diente con caries: su hueco es la entrada al túnel
 const DIENTE_W = (BOCA.ancho * 1.5) / DIENTES;
 export const HUECO = { x: CARA.x - (BOCA.ancho * 1.5) / 2 + DIENTE_W * (FALTA + 0.5), y: BOCA.y + 1.25, r: 0.7 };

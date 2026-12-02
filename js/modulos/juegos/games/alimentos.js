@@ -2,7 +2,6 @@
 
 import { pantallaInicio, pantallaFinal, festejo, sacudir } from './comun.js';
 import { barajar, sonido } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 import { dientin } from '../../../nucleo/character.js';
 
 const ALIMENTOS = [
@@ -43,7 +42,6 @@ export function iniciar(zona) {
           <button class="btn btn-coral" data-r="no">🙊 Solo de vez en cuando</button>
         </div>
         <p id="por" class="centro" style="min-height:3em;font-weight:700"></p>`;
-      leer(a.n);
       zona.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
         const bien = (b.dataset.r === 'si') === a.sano;
         if (bien) aciertos++;
@@ -52,7 +50,6 @@ export function iniciar(zona) {
         zona.querySelectorAll('[data-r]').forEach((x) => { x.disabled = true; });
         const por = zona.querySelector('#por');
         por.innerHTML = `<span style="display:inline-flex;align-items:center;gap:.5rem">${dientin({ tam: 50, animo: bien ? 'feliz' : 'sorpresa' })} ${bien ? '¡Correcto!' : '¡Uy!'} ${a.por}</span>`;
-        leer(`${bien ? 'Correcto' : 'Uy'}. ${a.por}`);
         espera = setTimeout(() => {
           i++;
           if (i < RONDAS) mostrar();

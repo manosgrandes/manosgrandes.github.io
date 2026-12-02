@@ -3,7 +3,6 @@
 import { dientin } from '../../../nucleo/character.js';
 import { perfiles, progreso } from '../../../nucleo/store.js';
 import { estrellas, sonido, confeti, esc } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 
 const decoracion = () => `
   <span class="deco-flota" aria-hidden="true" style="left:6%;top:12%">✨</span>
@@ -21,10 +20,8 @@ export function pantallaInicio(zona, { titulo, instrucciones, alEmpezar, icono =
     <p class="globo-instruccion">${instrucciones}</p>
     <div class="fila" style="justify-content:center">
       <button class="btn btn-grande btn-jugar" id="empezar">▶ ¡Empezar!</button>
-      <button class="btn btn-claro" id="escuchar">🔊 Escuchar</button>
     </div>
   </div>`;
-  zona.querySelector('#escuchar').addEventListener('click', () => leer(`${titulo}. ${instrucciones}`));
   zona.querySelector('#empezar').addEventListener('click', () => { sonido('clic'); alEmpezar(); });
 }
 
@@ -51,7 +48,6 @@ export async function pantallaFinal(zona, { actividad, puntaje, estrellasGanadas
     </div>
   </div>`;
   zona.querySelector('#otra').addEventListener('click', alReintentar);
-  leer(`${mensaje}`);
 }
 
 /** Texto que salta y se desvanece sobre un elemento (por ejemplo "+10" o "¡Bien!"). */

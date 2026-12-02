@@ -2,7 +2,6 @@
 
 import { pantallaInicio, pantallaFinal, festejo, sacudir } from './comun.js';
 import { barajar, sonido } from '../../../nucleo/util.js';
-import { leer } from '../../../nucleo/speech.js';
 
 const OBJETOS = [
   { e: '<img class="emo" src="icons/cepillo.svg" alt="">', n: 'Cepillo', pista: 'Lo uso dos veces al día para limpiar mis dientes.' },
@@ -39,14 +38,13 @@ export function iniciar(zona) {
         <div class="sombra-grande" id="sombra" aria-hidden="true">${o.e}</div>
         <p class="centro suave" style="margin-top:0">💡 Pista: ${o.pista}</p>
         <div class="opciones-sombra">${opciones.map((x, k) => `<button class="btn" data-k="${k}">${x.n}</button>`).join('')}</div>`;
-      leer(`¿De quién es esta sombra? Pista: ${o.pista}`);
       zona.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
         const elegido = opciones[b.dataset.k];
         const bien = elegido === o;
         zona.querySelectorAll('[data-k]').forEach((x, k) => { x.disabled = true; if (opciones[k] === o) x.classList.add('correcta'); });
         zona.querySelector('#sombra').classList.add('revelada');
-        if (bien) { aciertos++; sonido('bien'); festejo(b, '¡Sí! ⭐'); leer(`¡Sí! Es ${o.n}`); }
-        else { b.classList.add('incorrecta'); sacudir(b); sonido('mal'); leer(`Era ${o.n}`); }
+        if (bien) { aciertos++; sonido('bien'); festejo(b, '¡Sí! ⭐'); }
+        else { b.classList.add('incorrecta'); sacudir(b); sonido('mal'); }
         espera = setTimeout(() => {
           i++;
           if (i < RONDAS) mostrar();
@@ -64,7 +62,7 @@ export function iniciar(zona) {
   pantallaInicio(zona, {
     titulo: 'Las sombras de la sonrisa',
     icono: '🔦',
-    instrucciones: 'Las luces se apagaron y solo vemos sombras. Mira la forma, escucha la pista y toca el nombre correcto.',
+    instrucciones: 'Las luces se apagaron y solo vemos sombras. Mira la forma, lee la pista y toca el nombre correcto.',
     alEmpezar: empezar,
   });
   return () => clearTimeout(espera);

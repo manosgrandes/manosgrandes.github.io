@@ -1,6 +1,7 @@
 import { perfiles, progreso, JUEGOS } from '../../nucleo/store.js';
 import { dientinDice } from '../../nucleo/character.js';
 import { estrellas } from '../../nucleo/util.js';
+import { sesion } from '../../nucleo/sesion.js';
 
 // color: fondo pastel de la tarjeta · tinta: color fuerte para borde, botón y detalles.
 export const LISTA_JUEGOS = [
@@ -8,15 +9,19 @@ export const LISTA_JUEGOS = [
   { id: 'alimentos', icono: '🥕', desc: '¿Qué alimento cuida tus dientes? ¡Arma la lonchera saludable!', edad: '4+', color: '#E4F6EE', tinta: '#2FA77A' },
   { id: 'memoria', icono: '🃏', desc: 'Encuentra las parejas de los hábitos de higiene.', edad: '4+', color: '#EFEBFF', tinta: '#7C6AF2' },
   { id: 'bacterias', icono: '🦠', desc: 'Toca las bacterias rápido para proteger los dientes.', edad: '3+', color: '#FDE3EC', tinta: '#D9608E' },
-  { id: 'quiz', icono: '❓', desc: 'Responde las preguntas de Dientín. ¡Te las lee en voz alta!', edad: '5+', color: '#FFF5DC', tinta: '#E3A008' },
+  { id: 'quiz', icono: '❓', desc: 'Responde las preguntas de Dientín y gana estrellas.', edad: '5+', color: '#FFF5DC', tinta: '#E3A008' },
 ];
 
 export function render(app) {
   const p = perfiles.activo();
   const mejor = p ? progreso.resumen(p.id).mejor : {};
+  // Un adulto puede probar los juegos, pero las estrellas se guardan en el perfil de cada niño.
+  const adulto = sesion.actual()?.tipo === 'adulto';
   app.innerHTML = `
-  ${dientinDice(p ? `¡Vamos, ${p.apodo}! Tienes ${LISTA_JUEGOS.length} juegos. Gana hasta 3 estrellas en cada uno.` : `¡Hay ${LISTA_JUEGOS.length} juegos para ti! Si creas tu perfil, guardo tus estrellas y medallas.`)}
-  ${p ? '' : '<p><a class="btn btn-sol" href="#/entrar">🙂 Entrar con mi perfil</a></p>'}
+  ${dientinDice(p ? `¡Vamos, ${p.apodo}! Tienes ${LISTA_JUEGOS.length} juegos. Gana hasta 3 estrellas en cada uno.`
+    : adulto ? `Hay ${LISTA_JUEGOS.length} juegos. Puede probarlos, pero para que el niño guarde sus estrellas debe entrar con su perfil.`
+    : `¡Hay ${LISTA_JUEGOS.length} juegos para ti! Si creas tu perfil, guardo tus estrellas y medallas.`)}
+  ${p ? '' : `<p><a class="btn btn-sol" href="#/entrar">🙂 ${adulto ? 'Entrar con el perfil del niño' : 'Entrar con mi perfil'}</a></p>`}
   <div class="rejilla rejilla-juegos" style="margin-top:1.5rem">
     ${LISTA_JUEGOS.map((j, n) => {
       const m = mejor[`juego:${j.id}`];

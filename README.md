@@ -62,7 +62,24 @@ Luego abre http://localhost:5173. No funciona abriendo `index.html` con doble cl
 - En **Authentication → Sign In / Providers → User Signups**, **Confirm email** está apagado. El correo gratuito de Supabase solo envía unos pocos mensajes por hora y únicamente a los miembros del proyecto, así que con la confirmación activa los docentes no podrían registrarse.
 - En su lugar, cada cuenta nueva de **docente** queda **en revisión** hasta que un administrador la aprueba en **Administración → Docentes por aprobar**. Mientras tanto no puede crear aulas. Las cuentas de familia no requieren aprobación.
 - Si una base de datos ya existía antes de esta función, ejecuta `supabase/migracion-002-aprobacion-docentes.sql`.
-- "¿Olvidaste tu contraseña?" depende del correo. Sin un SMTP propio (por ejemplo, Brevo gratis), el administrador cambia la contraseña desde **Authentication → Users**.
+- "¿Olvidaste tu contraseña?" depende del correo. Sin un SMTP propio, el administrador cambia la contraseña desde **Authentication → Users**. Con Brevo (siguiente sección) funciona solo.
+
+**Correo de cuentas con Brevo (SMTP gratis, 300 correos al día):**
+
+Sin código: todo se configura en los paneles de Brevo y Supabase.
+
+1. Crea una cuenta en https://www.brevo.com (plan Free).
+2. En **Senders, Domains & Dedicated IPs → Senders**, agrega y verifica el correo remitente (por ejemplo `no-responder@tudominio.com` o tu Gmail). Si tienes dominio propio, verifícalo en **Domains** (registros DKIM y DMARC) para que los correos no caigan en spam.
+3. En **SMTP & API → SMTP**, anota el **SMTP server**, el **Port** y el **Login**, y crea una **SMTP key**. La SMTP key es una contraseña: no la subas al repositorio ni la pegues en `js/config.js`.
+4. En Supabase, **Authentication → Emails → SMTP Settings**, activa **Enable custom SMTP** y llena:
+   - **Sender email:** el remitente verificado en Brevo.
+   - **Sender name:** `Manos Grandes Dientes Chiquitos`.
+   - **Host:** `smtp-relay.brevo.com` · **Port:** `587`.
+   - **Username:** el *Login* de Brevo · **Password:** la *SMTP key*.
+5. En **Authentication → Rate Limits**, sube **Rate limit for sending emails** (por ejemplo a 30 por hora). Con SMTP propio ya no aplica el límite del correo gratuito de Supabase.
+6. Prueba: en el sitio, **Cuenta → ¿Olvidaste tu contraseña?** con un correo real. Debe llegar el enlace y abrir **Cuenta** para poner la clave nueva. Si no llega, revisa **Transactional → Logs** en Brevo.
+7. Opcional: con el correo ya funcionando puedes encender **Confirm email** en **Authentication → Sign In / Providers**. La aprobación de docentes por el administrador sigue igual.
+8. Opcional: traduce los textos en **Authentication → Emails → Templates** (*Confirm signup*, *Reset password*).
 
 **Límites del plan gratuito de Supabase:**
 - 500 MB de base de datos.
@@ -78,7 +95,7 @@ Luego abre http://localhost:5173. No funciona abriendo `index.html` con doble cl
 ## Estructura: 3 capas
 
 ```
-Capa 1 · Landing   #/            Presentación pública con Sofi (animada).
+Capa 1 · Landing   #/            Presentación pública con Isabella (animada).
 Capa 2 · Login     #/entrar      Niña/niño (apodo), docente/familia o invitado.
 Capa 3 · Sistema   #/app/...     Módulos. Protegido: sin sesión redirige al login.
 Público            #/privacidad
@@ -100,7 +117,7 @@ js/
     store.js  idb.js          Perfiles, progreso, medallas y cuentos del dispositivo
     cloud.js                  Supabase (solo si está configurado)
     speech.js ics.js util.js  Voz, calendario, utilidades
-    character.js sofi.js      Personajes Dientín y Sofi
+    character.js sofi.js      Personajes Dientín y Isabella
   capas/
     landing/landing.js        Capa 1
     login/login.js            Capa 2

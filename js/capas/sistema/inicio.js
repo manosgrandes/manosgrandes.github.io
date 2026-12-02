@@ -3,20 +3,13 @@
 import { modulosPara } from './modulos.js';
 import { sesion } from '../../nucleo/sesion.js';
 import { perfiles, progreso, medallas, todasLasMedallas } from '../../nucleo/store.js';
-import { SOFI } from '../../nucleo/sofi.js';
+import { isabellaMedio, isabellaAvatar, darVida } from '../../nucleo/sofi.js';
 import { icono } from '../../nucleo/iconos.js';
+import { ilustracion } from '../../nucleo/ilustraciones.js';
 import { esc } from '../../nucleo/util.js';
 import { nubeActiva } from '../../config.js';
-
-const CONSEJOS = [
-  'Cepíllate los dientes al menos dos veces al día. ¡El cepillado de la noche es el más importante!',
-  'El agua es la mejor bebida para tus dientes.',
-  'Pide a un adulto que repase tu cepillado. ¡Las manos grandes ayudan!',
-  'Cambia tu cepillo cada tres meses.',
-  'Las frutas y verduras crujientes son amigas de tus dientes.',
-  'Escupe la espuma de la crema dental, pero no te enjuagues con mucha agua.',
-  'Visita al odontólogo aunque no te duela nada.',
-];
+import { rotarConsejos } from '../../nucleo/consejos.js';
+import { esMovil, puedeOfrecer, mostrarInstalar } from '../../nucleo/instalar.js';
 
 export function render(vista) {
   const s = sesion.actual();
@@ -24,7 +17,6 @@ export function render(vista) {
   const p = s.tipo === 'nino' ? perfiles.activo() : null;
   const r = p ? progreso.resumen(p.id) : null;
   const ganadas = p ? medallas(p.id).map((m) => m.id) : [];
-  const consejo = CONSEJOS[new Date().getDate() % CONSEJOS.length];
   const hora = new Date().getHours();
   const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
 
@@ -34,31 +26,35 @@ export function render(vista) {
     invitado: 'Estás explorando. Crea un perfil desde "Cambiar de usuario" para guardar estrellas.',
   }[s.tipo];
 
-  const mods = modulosPara(s.tipo).filter((m) => m.id !== 'inicio');
+  const mods = modulosPara(s.tipo, false, s.rol).filter((m) => m.id !== 'inicio');
 
+  // Los 4 principales van como accesos grandes; el resto, abajo con su descripción (sin repetir).
   const rapidos = mods.slice(0, 4);
+  const otros = mods.slice(4);
   vista.innerHTML = `
   <div id="alerta-admin"></div>
+  <div id="aviso-instalar"></div>
   <section class="tab-bienvenida">
+    <span class="tab-chispas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <div class="tab-bienvenida-txt">
       <p class="tab-fecha">${esc(new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
-      <h1>${saludo}, ${esc(id.nombre)} <span aria-hidden="true">👋</span></h1>
+      <h1>${saludo}, ${esc(id.nombre)} <span class="tab-saluda" aria-hidden="true">👋</span></h1>
       <p>${texto}</p>
       <a class="btn tab-cta" href="#/app/${s.tipo === 'adulto' ? 'guias' : 'juegos'}">${s.tipo === 'adulto' ? 'Ver guías' : '¡A jugar!'} ${icono('flecha', { tam: 18 })}</a>
     </div>
-    <img class="tab-sofi" src="${SOFI.img}" alt="" width="${SOFI.ancho}" height="${SOFI.alto}">
+    ${isabellaMedio({ clase: 'tab-sofi' })}
   </section>
 
   <nav class="tab-rapidos" aria-label="Accesos rápidos">
-    ${rapidos.map((m, i) => `<a href="#/app/${m.id}" style="--c:${m.color};--t:${m.tinte};--i:${i}"><span class="tab-burbuja" aria-hidden="true">${m.icono}</span><span>${esc(m.corto || m.titulo)}</span></a>`).join('')}
+    ${rapidos.map((m, i) => `<a href="#/app/${m.id}" style="--c:${m.color};--t:${m.tinte};--i:${i}"><span class="tab-burbuja" aria-hidden="true">${ilustracion(m.id) || m.icono}</span><span>${esc(m.corto || m.titulo)}</span></a>`).join('')}
   </nav>
 
   <div class="tab-fila">
     <section class="tab-consejo">
-      <img src="${SOFI.cara}" alt="" width="72" height="72">
+      ${isabellaAvatar({ tam: 72 })}
       <div>
-        <p class="tab-consejo-titulo">Consejo de Sofi</p>
-        <p class="tab-consejo-txt">${consejo}</p>
+        <p class="tab-consejo-titulo">Consejo de Isabella</p>
+        <p class="tab-consejo-txt" id="tab-consejo-txt"></p>
       </div>
     </section>
     ${r ? `<section class="tarjeta tab-progreso">
@@ -74,22 +70,58 @@ export function render(vista) {
     </section>`}
   </div>
 
-  <div class="tab-titulo"><h2>Todos los módulos</h2></div>
+  ${otros.length ? `<div class="tab-titulo"><div><h2>Más herramientas</h2><p>${s.tipo === 'adulto' ? 'Comunidad, seguimiento y tu cuenta.' : 'Todo lo demás que puedes hacer.'}</p></div></div>
   <div class="tab-modulos">
-    ${mods.map((m, i) => `
+    ${otros.map((m, i) => `
       <a class="tab-modulo" href="#/app/${m.id}" style="--c:${m.color};--t:${m.tinte};--i:${i}">
-        <span class="tab-mosaico" aria-hidden="true">${m.icono}</span>
+        <span class="tab-mosaico" aria-hidden="true">${ilustracion(m.id) || m.icono}</span>
         <span class="tab-modulo-txt"><strong>${esc(m.titulo)}</strong><span>${esc(m.desc)}</span></span>
         <span class="tab-ir" aria-hidden="true">${icono('flecha', { tam: 18 })}</span>
       </a>`).join('')}
-  </div>
+  </div>` : ''}
 
   ${p ? `<section class="tab-medallas-sec">
     <div class="tab-titulo"><h2>Mis medallas</h2><a href="#/app/perfil">Ver todas</a></div>
     <div class="tab-medallas">${todasLasMedallas.map((m) => `<span class="tab-medalla ${ganadas.includes(m.id) ? '' : 'bloqueada'}" title="${esc(m.nombre)}"><span class="tab-burbuja">${m.icono}</span><small>${esc(m.nombre)}</small></span>`).join('')}</div>
   </section>` : ''}`;
 
+  darVida(vista);
+  rotarConsejos(vista.querySelector('#tab-consejo-txt'));
+  const quitarAviso = avisoInstalar(vista);
   if (s.nube && nubeActiva()) avisarAdmin(vista);
+  return quitarAviso;
+}
+
+/**
+ * En el celular, si aún no se usa como app instalada: aviso para instalarla.
+ * Se puede cerrar con la ✕ y no vuelve a salir (sigue disponible en el menú del nombre).
+ */
+function avisoInstalar(vista) {
+  const zona = vista.querySelector('#aviso-instalar');
+  const cerrado = () => { try { return localStorage.getItem('mgdc:instalar-cerrado') === 'si'; } catch { return false; } };
+  const pintar = () => {
+    if (!zona.isConnected) return;
+    if (!esMovil() || !puedeOfrecer() || cerrado()) { zona.innerHTML = ''; return; }
+    zona.innerHTML = `<div class="inst-banner" role="region" aria-label="Instalar la app">
+      <span class="inst-banner-ico" aria-hidden="true"><img src="icons/icon-192.png" alt=""></span>
+      <span class="inst-banner-txt"><strong>Tenla como app en tu celular</strong><span>Con un toque desde tu pantalla de inicio, y funciona sin internet.</span></span>
+      <span class="inst-banner-botones">
+        <button type="button" class="btn btn-mini btn-sol" data-inst="abrir">${icono('celular', { tam: 16 })} Instalar</button>
+        <button type="button" class="inst-banner-cerrar" data-inst="cerrar" aria-label="No mostrar más">✕</button>
+      </span>
+    </div>`;
+  };
+  zona.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-inst]')?.dataset.inst;
+    if (a === 'abrir') mostrarInstalar();
+    if (a === 'cerrar') {
+      try { localStorage.setItem('mgdc:instalar-cerrado', 'si'); } catch { /* sin almacenamiento */ }
+      pintar();
+    }
+  });
+  window.addEventListener('mgdc:instalar', pintar);
+  pintar();
+  return () => window.removeEventListener('mgdc:instalar', pintar);
 }
 
 /** Si es administrador y hay pendientes, muestra un aviso arriba del tablero. */

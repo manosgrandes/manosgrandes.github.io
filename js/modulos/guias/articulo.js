@@ -1,5 +1,4 @@
 import { ARTICULOS } from './datos.js';
-import { leer, detener, vozDisponible } from '../../nucleo/speech.js';
 
 export function render(app, [id]) {
   const a = ARTICULOS.find((x) => x.id === id);
@@ -14,7 +13,6 @@ export function render(app, [id]) {
     <div class="fila entre no-imprimir">
       <a class="btn btn-claro" href="#/app/guias">⬅ Padres y docentes</a>
       <div class="fila">
-        ${vozDisponible() ? '<button class="btn btn-mini" id="oir">🔊 Escuchar</button><button class="btn btn-mini" id="parar">⏹</button>' : ''}
         <button class="btn btn-mini" onclick="print()">🖨️ Imprimir / PDF</button>
       </div>
     </div>
@@ -26,6 +24,4 @@ export function render(app, [id]) {
     <p class="nota chico" style="margin-top:2rem">Contenido educativo. Ante cualquier duda, consulte con un profesional de la salud.</p>
     <p class="no-imprimir"><a class="btn" href="#/app/guias/${sig.id}">Siguiente: ${sig.titulo} ➡</a></p>
   </article>`;
-  app.querySelector('#oir')?.addEventListener('click', () => leer(`${a.titulo}. ${app.querySelector('#cuerpo').innerText}`, { velocidad: 1 }));
-  app.querySelector('#parar')?.addEventListener('click', detener);
 }

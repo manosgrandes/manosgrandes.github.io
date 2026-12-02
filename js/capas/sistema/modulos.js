@@ -26,7 +26,7 @@ export const MODULOS = [
   },
   {
     id: 'cuentos', grupo: 'aprender', titulo: 'Cuentos', icono: '📚', ico: 'cuentos', color: '#2A9A6E', tinte: '#DDF5EA', roles: TODOS,
-    desc: 'Historias para leer y escuchar, y tus propios libros.',
+    desc: 'Historias para leer juntos, y tus propios libros.',
     rutas: [
       [/^$/, () => import('../../modulos/cuentos/index.js'), { encabezado: true }],
       [/^nuevo$/, () => import('../../modulos/cuentos/editor.js'), { roles: ['adulto'] }],
@@ -49,6 +49,8 @@ export const MODULOS = [
   {
     id: 'docentes', grupo: 'gestion', titulo: 'Panel docente', icono: '📊', ico: 'docentes', color: '#6C5CE7', tinte: '#ECE7FD', roles: ADULTOS,
     desc: 'Aulas, seguimiento de estudiantes y reportes.',
+    // Una familia no crea aulas: ve el mismo módulo como el avance de sus niños en este dispositivo.
+    familia: { titulo: 'Avance de mis niños', corto: 'Avance', desc: 'Estrellas, juegos y cuentos de cada niño en este dispositivo.' },
     rutas: [[/^$/, () => import('../../modulos/docentes/index.js'), { encabezado: true }]],
   },
   {
@@ -81,15 +83,20 @@ export const MODULOS = [
   },
 ];
 
-/** Módulos visibles para un tipo de sesión. */
-export const modulosPara = (tipo, esAdmin = false) =>
-  MODULOS.filter((m) => m.roles.includes(tipo) && (!m.soloAdmin || esAdmin));
+/** Aplica los textos propios del rol adulto (p. ej. familia) si el módulo los define. */
+const segunRol = (m, rol) => (rol && m[rol] ? { ...m, ...m[rol] } : m);
+
+/** Módulos visibles para un tipo de sesión (y rol adulto: 'docente' | 'familia'). */
+export const modulosPara = (tipo, esAdmin = false, rol) =>
+  MODULOS.filter((m) => m.roles.includes(tipo) && (!m.soloAdmin || esAdmin))
+    .map((m) => (tipo === 'adulto' ? segunRol(m, rol) : m));
 
 /** Resuelve "/app/juegos/memoria" → { modulo, vista, params, opciones }. */
-export function resolver(resto) {
+export function resolver(resto, rol) {
   const [id = '', ...partes] = resto.split('/').filter(Boolean);
-  const modulo = MODULOS.find((m) => m.id === (id || 'inicio'));
-  if (!modulo) return null;
+  const base = MODULOS.find((m) => m.id === (id || 'inicio'));
+  if (!base) return null;
+  const modulo = segunRol(base, rol);
   const sub = partes.join('/');
   for (const [re, cargar, opciones = {}] of modulo.rutas) {
     const m = sub.match(re);

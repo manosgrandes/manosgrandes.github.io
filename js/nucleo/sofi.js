@@ -1,29 +1,50 @@
-// Sofi, la doctora de las sonrisas: personaje guía de la landing, el login y el sistema.
+// Isabella, la doctora de las sonrisas: personaje guía de la landing, el login y el sistema.
 
-import { leer, vozDisponible } from './speech.js';
 
 export const SOFI = {
-  nombre: 'Sofi',
-  img: 'img/sofi.webp',           // Sofi completa saludando (720 × 1148)
+  nombre: 'Isabella',
+  img: 'img/sofi.webp',           // Isabella completa saludando (720 × 1148)
   cuerpo: 'img/sofi-cuerpo.webp', // capas para animar el saludo
   brazo: 'img/sofi-brazo.webp',
   cara: 'img/sofi-cara.webp',
   busto: 'img/sofi-busto.webp',   // hasta los hombros, saludando (560 × 533)
   ancho: 720,
   alto: 1148,
-  bienvenida: '¡Hola! ¡Qué alegría verte por aquí! Soy Sofi, la doctora de las sonrisas. Bienvenido a Manos Grandes, Dientes Chiquitos. Aquí vamos a aprender a cuidar nuestros dientes jugando, leyendo cuentos y en familia. ¿Empezamos?',
-  saludo: '¡Hola! Soy Sofi, la doctora de las sonrisas. Bienvenido a Manos Grandes, Dientes Chiquitos. Con mi amigo Dientín vamos a aprender a cuidar los dientes jugando.',
+  bienvenida: '¡Hola! ¡Qué alegría verte por aquí! Soy Isabella, la doctora de las sonrisas. Bienvenido a Manos Grandes, Dientes Chiquitos. Aquí vamos a aprender a cuidar nuestros dientes jugando, leyendo cuentos y en familia. ¿Empezamos?',
+  saludo: '¡Hola! Soy Isabella, la doctora de las sonrisas. Bienvenido a Manos Grandes, Dientes Chiquitos. Con mi amigo Dientín vamos a aprender a cuidar los dientes jugando.',
 };
 
 /** Dientín ilustrado (el SVG de character.js sigue en los juegos). */
 export const DIENTIN = { img: 'img/dientin.webp', ancho: 600, alto: 545 };
 
-/** Sofi hasta los hombros, en capas: cuerpo, mano (saluda) y párpados (parpadea). */
+/** Isabella hasta los hombros, en capas: cuerpo, mano (saluda) y párpados (parpadea). */
 export function sofiBusto({ clase = '' } = {}) {
-  return `<div class="personaje busto-sofi ${clase}" data-parpadea="2800,6500" role="img" aria-label="Sofi, la doctora de las sonrisas, saludando">
+  return `<div class="personaje busto-sofi ${clase}" data-parpadea="2800,6500" role="img" aria-label="Isabella, la doctora de las sonrisas, saludando">
     <img class="capa" src="img/sofi-busto-cuerpo.webp" width="560" height="533" alt="" loading="lazy">
     <img class="capa busto-mano" src="img/sofi-busto-mano.webp" width="560" height="533" alt="" loading="lazy">
     <img class="capa ojos" src="img/sofi-busto-ojos.webp" width="560" height="533" alt="" loading="lazy">
+  </div>`;
+}
+
+/** Isabella odontóloga (bata blanca y uniforme morado) de la cabeza a la cadera, saludando; en capas: cuerpo y párpados (parpadea). 620 × 923 */
+export function isabellaMedio({ clase = '', alt = '' } = {}) {
+  const rol = alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"';
+  return `<div class="personaje isabella-medio ${clase}" data-parpadea="2800,6500" ${rol}>
+    <img class="capa" src="img/isabella-medio-cuerpo.webp" width="620" height="923" alt="" decoding="async" loading="lazy">
+    <img class="capa ojos" src="img/isabella-medio-ojos.webp" width="620" height="923" alt="" decoding="async" loading="lazy">
+  </div>`;
+}
+
+/**
+ * Isabella en un círculo: la cabeza sale por encima del borde (no es una cara recortada) y parpadea.
+ * `tam`: diámetro del círculo en píxeles.
+ */
+export function isabellaAvatar({ clase = '', tam = 64 } = {}) {
+  return `<div class="personaje ava-isa ${clase}" data-parpadea="3000,7000" style="--t:${tam}px" aria-hidden="true">
+    <div class="ava-isa-fig">
+      <img class="capa" src="img/isabella-avatar.webp" width="256" height="285" alt="" decoding="async">
+      <img class="capa ojos" src="img/isabella-avatar-ojos.webp" width="256" height="285" alt="" decoding="async">
+    </div>
   </div>`;
 }
 
@@ -86,35 +107,11 @@ export function darVida(raiz) {
   return () => { relojes.forEach(clearTimeout); relojes.clear(); limpiar.forEach((f) => f()); };
 }
 
-/** Sofi en capas: el brazo saluda y los párpados parpadean (ver .sofi-saluda en base.css). */
-export function sofiSaludando({ clase = '', alt = 'Sofi, una niña sonriente con bata blanca estampada de dientes, saludando con la mano' } = {}) {
+/** Isabella en capas: el brazo saluda y los párpados parpadean (ver .sofi-saluda en base.css). */
+export function sofiSaludando({ clase = '', alt = 'Isabella, una niña sonriente con bata blanca estampada de dientes, saludando con la mano' } = {}) {
   return `<div class="personaje sofi-saluda ${clase}" data-parpadea="3000,6500" role="img" aria-label="${alt}">
     <img class="sofi-capa" src="${SOFI.cuerpo}" width="${SOFI.ancho}" height="${SOFI.alto}" alt="" decoding="async" fetchpriority="high">
     <img class="sofi-capa sofi-mano" src="${SOFI.brazo}" width="${SOFI.ancho}" height="${SOFI.alto}" alt="" decoding="async">
     <img class="sofi-capa ojos" src="img/sofi-ojos.webp" width="${SOFI.ancho}" height="${SOFI.alto}" alt="" decoding="async">
   </div>`;
-}
-
-/**
- * Saluda en voz alta una vez por visita. Los navegadores solo dejan hablar después de que
- * la persona toca o presiona algo, así que si aún no hay interacción se espera la primera.
- * Devuelve una función que cancela la espera.
- */
-export function saludarConVoz(texto, { alHablar, alTerminar } = {}) {
-  if (!vozDisponible() || sessionStorage.getItem('mgdc:saludo')) return () => {};
-  const hablar = () => {
-    quitar();
-    sessionStorage.setItem('mgdc:saludo', '1');
-    alHablar?.();
-    leer(texto, { velocidad: 1, tono: 1.15 }).then(() => alTerminar?.());
-  };
-  const eventos = ['pointerdown', 'keydown', 'touchstart'];
-  const quitar = () => eventos.forEach((e) => window.removeEventListener(e, hablar, true));
-  const activo = navigator.userActivation?.hasBeenActive;
-  if (activo) {
-    const t = setTimeout(hablar, 700);
-    return () => clearTimeout(t);
-  }
-  eventos.forEach((e) => window.addEventListener(e, hablar, { capture: true, once: true }));
-  return quitar;
 }

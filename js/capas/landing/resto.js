@@ -7,7 +7,7 @@ import { LISTA_JUEGOS } from '../../modulos/juegos/index.js';
 import { JUEGOS } from '../../nucleo/store.js';
 import { CUENTOS_BASE } from '../../modulos/cuentos/datos.js';
 import { ARTICULOS } from '../../modulos/guias/datos.js';
-import { sofiBusto } from '../../nucleo/sofi.js';
+import { isabellaMedio } from '../../nucleo/sofi.js';
 import { ESCENAS_EDAD } from './edades.js';
 import { esc } from '../../nucleo/util.js';
 
@@ -72,7 +72,7 @@ export function markupResto({ destino, haySesion }) {
       <article class="tj tj-cuentos" id="tj-cuentos" data-k="1">
         <div class="tj-txt">
           <h3>Cuentos</h3>
-          <p>Historias ilustradas para leer juntos o escuchar en voz alta. Hay ${CUENTOS_BASE.length} cuentos y también puedes cargar tus propios libros.</p>
+          <p>Historias ilustradas para leer juntos. Hay ${CUENTOS_BASE.length} cuentos y también puedes cargar tus propios libros.</p>
           <a class="pildora brilla" href="#/app/cuentos">Leer un cuento ${flecha}</a>
         </div>
         <div class="tj-arte" aria-hidden="true">
@@ -87,7 +87,7 @@ export function markupResto({ destino, haySesion }) {
           <a class="pildora brilla" href="#/app/guias">Ver guías ${flecha}</a>
         </div>
         <div class="tj-arte" aria-hidden="true">
-          <div class="tj-sube tj-sofi">${sofiBusto({ clase: 'tj-sofi-img' }).replace('role="img"', '').replace(/aria-label="[^"]*"/, '').replace('sofi-busto-cuerpo.webp', 'sofi-busto-cuerpo-limpio.webp')}</div>
+          <div class="tj-sube tj-sofi">${isabellaMedio({ clase: 'tj-sofi-img' })}</div>
         </div>
       </article>
     </div>
@@ -114,7 +114,7 @@ export function markupResto({ destino, haySesion }) {
       <header class="e5-cab">
         <p class="ante">Cuentos</p>
         <h2>Para leer juntos</h2>
-        <p>Toca un libro para abrirlo. Vuelve a tocarlo para leerlo o escucharlo.</p>
+        <p>Toca un libro para abrirlo. Vuelve a tocarlo para leerlo.</p>
       </header>
       <ul class="e5-libros" role="list">
         ${CUENTOS_BASE.filter((c) => PORTADAS[c.id]).map((c) => {

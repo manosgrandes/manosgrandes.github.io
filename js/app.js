@@ -1,6 +1,6 @@
 // Enrutador por capas (funciona en cualquier hosting estático, usa #/ruta):
 //
-//   Capa 1 · Landing   #/            Presentación pública con Sofi.
+//   Capa 1 · Landing   #/            Presentación pública con Isabella.
 //   Capa 2 · Login     #/entrar      Elegir quién entra (niño, docente/familia, invitado).
 //   Capa 3 · Sistema   #/app/...     Módulos. Protegido: sin sesión redirige al login.
 //   Público            #/privacidad  Política de privacidad.
@@ -10,6 +10,8 @@ import { sincronizarPendientes } from './nucleo/store.js';
 import { sesion } from './nucleo/sesion.js';
 import { detener } from './nucleo/speech.js';
 import { esc } from './nucleo/util.js';
+// Se carga al arrancar para no perder el aviso de instalación del navegador (beforeinstallprompt).
+import './nucleo/instalar.js';
 
 const raiz = document.getElementById('raiz');
 let limpiar = null;
@@ -41,6 +43,7 @@ async function capaSimple(nombre, cargar) {
   const vista = await cargar();
   capaActual = nombre;
   document.body.dataset.capa = nombre;
+  delete document.body.dataset.tipo;
   document.title = 'Manos Grandes Dientes Chiquitos';
   raiz.innerHTML = '';
   limpiar = await vista.render(raiz, new URLSearchParams(location.hash.split('?')[1] || ''));
@@ -55,7 +58,7 @@ async function capaSistema(resto) {
     return;
   }
   const [shell, { resolver }] = await Promise.all([import('./capas/sistema/shell.js'), import('./capas/sistema/modulos.js')]);
-  const destino = resolver(resto);
+  const destino = resolver(resto, s.tipo === 'adulto' ? s.rol : undefined);
   // Cada ruta puede restringir más que su módulo (p. ej. cargar cuentos: solo adultos).
   if (!destino || !destino.modulo.roles.includes(s.tipo) || (destino.opciones.roles && !destino.opciones.roles.includes(s.tipo))) {
     location.replace('#/app');
@@ -64,12 +67,15 @@ async function capaSistema(resto) {
   if (capaActual !== 'sistema' || !shell.montado(raiz)) shell.montar(raiz);
   capaActual = 'sistema';
   document.body.dataset.capa = 'sistema';
+  document.body.dataset.tipo = s.tipo;
 
   const { contenido, vista } = shell.prepararVista(destino.modulo, destino.opciones);
   const modulo = await destino.cargar();
   limpiar = await modulo.render(vista, destino.params);
   contenido.focus({ preventScroll: true });
   raiz.scrollTo({ top: 0, behavior: 'instant' });
+  // Primera vez de este niño, familia o docente: guía paso a paso con Isabella.
+  import('./capas/sistema/guia.js').then((g) => g.mostrarSiPrimeraVez()).catch(() => {});
 }
 
 window.addEventListener('hashchange', navegar);

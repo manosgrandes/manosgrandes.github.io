@@ -82,16 +82,28 @@ export const nube = {
   // ---------- Aulas y seguimiento ----------
   async crearAula(nombre) {
     const c = await sb();
-    const codigo = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
-    return ok(await c.from('aulas').insert({ nombre, codigo }).select().single());
+    // El código es único en la base: si por azar ya existe, se genera otro (hasta 3 intentos).
+    for (let intento = 0; ; intento++) {
+      const codigo = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+      const r = await c.from('aulas').insert({ nombre, codigo }).select().single();
+      if (r.error && /duplicate|unique/i.test(r.error.message) && /codigo/i.test(r.error.message) && intento < 2) continue;
+      if (r.error && /row-level security/i.test(r.error.message)) throw new Error('Tu cuenta de docente aún no está aprobada.');
+      return ok(r);
+    }
   },
+  /** Solo las aulas del docente que inició sesión (un administrador puede ver todas por RLS, pero aquí no). */
   async misAulas() {
     const c = await sb();
-    return ok(await c.from('aulas').select('id, nombre, codigo, creado').order('creado', { ascending: false }));
+    const { data } = await c.auth.getSession();
+    const id = data.session?.user?.id;
+    if (!id) return [];
+    return ok(await c.from('aulas').select('id, nombre, codigo, creado').eq('docente_id', id).order('creado', { ascending: false }));
   },
   async borrarAula(id) {
     const c = await sb();
-    return ok(await c.from('aulas').delete().eq('id', id));
+    // Con RLS, borrar algo ajeno no da error: devuelve 0 filas. Se comprueba para no mentir al usuario.
+    const filas = ok(await c.from('aulas').delete().eq('id', id).select('id'));
+    if (!filas?.length) throw new Error('No tienes permiso para borrar esta aula o ya no existe.');
   },
   async seguimientoAula(aulaId) {
     const c = await sb();
@@ -101,7 +113,8 @@ export const nube = {
   },
   async borrarEstudiante(id) {
     const c = await sb();
-    return ok(await c.from('estudiantes').delete().eq('id', id));
+    const filas = ok(await c.from('estudiantes').delete().eq('id', id).select('id'));
+    if (!filas?.length) throw new Error('No tienes permiso para quitar a este estudiante o ya no existe.');
   },
   /** Público: verifica un código de aula y devuelve su nombre. */
   async nombreAula(codigo) {

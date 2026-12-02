@@ -48,11 +48,14 @@ export function iniciar(zona) {
       }, vida);
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        // Una bacteria ya atrapada (por el cepillo mágico o un toque doble) no suma otra vez.
+        if (terminado || b.classList.contains('atrapado')) return;
         clearTimeout(quitar);
         if (tipo === 'bacteria') { puntos += 10; atrapadas++; sonido('bien'); festejo(b, '+10'); }
         if (tipo === 'dulce') { puntos = Math.max(0, puntos - 15); sonido('mal'); festejo(b, '−15', false); sacudir(tablero); }
         if (tipo === 'cepillo') {
-          const todas = [...tablero.querySelectorAll('.bicho[data-tipo="bacteria"]')];
+          // Sin las que ya se tocaron (siguen visibles 300 ms mientras desaparecen): no se cuentan dos veces.
+          const todas = [...tablero.querySelectorAll('.bicho[data-tipo="bacteria"]:not(.atrapado)')];
           puntos += 10 * todas.length + 5;
           atrapadas += todas.length;
           todas.forEach((x) => { x.classList.add('atrapado'); setTimeout(() => x.remove(), 300); });

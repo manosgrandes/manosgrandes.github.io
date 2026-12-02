@@ -26,7 +26,7 @@ export async function render(app, [temaId]) {
       <p class="suave">${esc(tema.autor_nombre)} · ${fechaCorta(tema.creado)} · <span class="etiqueta">${CATEGORIAS[tema.categoria] || 'General'}</span></p>
       <div class="mensaje-foro">${esc(tema.cuerpo)}</div>
       ${acciones('foro_temas', tema, u)}
-      <h2 style="margin-top:1.5rem">Respuestas (${respuestas.length})</h2>
+      <h2 class="titulo-seccion">Respuestas (${respuestas.length})</h2>
       <div class="pila">${respuestas.map((r) => `<div><div class="mensaje-foro">${esc(r.cuerpo)}</div><p class="chico suave">${esc(r.autor_nombre)} · ${fechaCorta(r.creado)}</p>${acciones('foro_respuestas', r, u)}</div>`).join('') || '<p class="suave">Aún no hay respuestas.</p>'}</div>
       ${u ? `<form id="responder" class="tarjeta pila" style="margin-top:1rem"><label for="cuerpo">Tu respuesta</label><textarea id="cuerpo" rows="4" required maxlength="3000"></textarea>${reglas}<button class="btn">Responder</button></form>`
         : '<p class="nota" style="margin-top:1rem"><a href="#/entrar?como=adulto">Inicia sesión</a> para responder.</p>'}`;
