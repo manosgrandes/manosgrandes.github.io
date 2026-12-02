@@ -18,6 +18,8 @@ export function mensajeError(err) {
   if (/already registered|already exists/i.test(m)) return 'Ese correo ya tiene una cuenta. Usa "Ya tengo cuenta" para iniciar sesión.';
   if (/not confirmed|confirm/i.test(m)) return 'Primero confirma tu correo: abre el enlace que te enviamos.';
   if (/invalid login|invalid credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+  if (/different from the old password|same.*password/i.test(m)) return 'La nueva contraseña debe ser diferente a la actual.';
+  if (/session.*missing|not authenticated|jwt|expired/i.test(m)) return 'El enlace venció. Pide uno nuevo desde «¿Olvidaste tu contraseña?».';
   if (/password/i.test(m)) return 'La contraseña no es válida: usa al menos 8 caracteres.';
   if (/email/i.test(m) && /invalid/i.test(m)) return 'Ese correo no es válido.';
   if (/fetch|network/i.test(m)) return 'No hay conexión con el servidor. Revisa tu internet.';
@@ -55,7 +57,8 @@ export const nube = {
     return ok(await c.auth.signUp({
       email: correo,
       password: clave,
-      options: { data: { nombre, rol }, emailRedirectTo: location.origin + location.pathname },
+      // guia_vista: false marca la cuenta como nueva: verá la guía de bienvenida al entrar por primera vez.
+      options: { data: { nombre, rol, guia_vista: false }, emailRedirectTo: location.origin + location.pathname },
     }));
   },
   async entrar({ correo, clave }) {
@@ -65,6 +68,19 @@ export const nube = {
   async salir() {
     const c = await sb();
     await c.auth.signOut();
+  },
+  /** Cierra la sesión en todos los dispositivos (después de cambiar la contraseña). */
+  async salirDeTodo() {
+    const c = await sb();
+    await c.auth.signOut({ scope: 'global' });
+  },
+  /** Correo y nombre de la sesión actual, sin consultar el perfil (sirve para la sesión de recuperación). */
+  async cuentaActual() {
+    const c = await sb();
+    const { data } = await c.auth.getSession();
+    const user = data.session?.user;
+    if (!user) return null;
+    return { correo: user.email, nombre: user.user_metadata?.nombre || '' };
   },
   async recuperarClave(correo) {
     const c = await sb();
@@ -79,6 +95,27 @@ export const nube = {
   async cambiarClave(clave) {
     const c = await sb();
     return ok(await c.auth.updateUser({ password: clave }));
+  },
+  /**
+   * ¿Debe la cuenta ver la guía de bienvenida? Se guarda en user_metadata.guia_vista para que
+   * no dependa del dispositivo. Cuentas nuevas: false. Cuentas anteriores a este dato (sin él):
+   * solo si se crearon hace menos de 48 h; las demás ya conocen el sistema.
+   */
+  async estadoGuia() {
+    const c = await sb();
+    const { data } = await c.auth.getSession();
+    const user = data.session?.user;
+    if (!user) return null;
+    const marca = user.user_metadata?.guia_vista;
+    const creada = Date.parse(user.created_at);
+    const reciente = Number.isFinite(creada) && Date.now() - creada < 48 * 3600 * 1000;
+    return { id: user.id, pendiente: marca === false || (marca === undefined && reciente), marcada: marca === true };
+  },
+  /** Guarda en la cuenta que ya vio (o saltó) la guía. Devuelve el id de la cuenta. */
+  async marcarGuiaVista() {
+    const c = await sb();
+    const { user } = ok(await c.auth.updateUser({ data: { guia_vista: true } }));
+    return user?.id;
   },
   async alCambiarSesion(fn) {
     const c = await sb();

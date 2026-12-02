@@ -11,6 +11,7 @@ import { detener } from '../../nucleo/speech.js';
 import { icono } from '../../nucleo/iconos.js';
 import { iniciarFondo } from './fondo.js';
 import { temaGuardado, botonTema, conectarTema } from '../../nucleo/tema.js';
+import { recuperacion } from '../../nucleo/recuperacion.js';
 
 // «¿Sabías que…?»: datos tomados de las guías del sitio, cada uno con un dibujo animado.
 const SABIAS = [
@@ -195,6 +196,8 @@ export function render(raiz, params) {
     }
 
     const { nube } = await import('../../nucleo/cloud.js');
+    // Si viene de #/nueva-clave sin cambiar la clave, primero se cierra esa sesión temporal.
+    await recuperacion.cancelar();
     const u = await nube.usuario().catch(() => null);
     if (u) {
       panel.innerHTML = `<p class="lg-sub">Ya iniciaste sesión</p>
@@ -230,6 +233,9 @@ export function render(raiz, params) {
 
       if (modo === 'entrar') {
         conectarLocal();
+        // Después de cambiar la contraseña, el correo ya viene escrito.
+        const correoGuardado = recuperacion.correoParaLogin();
+        if (correoGuardado) { $('#correo', panel).value = correoGuardado; $('#clave', panel).focus(); }
         $('#ver', panel).addEventListener('click', () => { const c = $('#clave', panel); c.type = c.type === 'password' ? 'text' : 'password'; });
         $('#a-registro', panel).addEventListener('click', () => { modo = 'registro'; pintarFormNube(); dice('¡Crea tu cuenta en un minuto!'); });
         $('#olvide', panel).addEventListener('click', async () => {

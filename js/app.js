@@ -10,6 +10,7 @@ import { sincronizarPendientes } from './nucleo/store.js';
 import { sesion } from './nucleo/sesion.js';
 import { detener } from './nucleo/speech.js';
 import { esc, aviso } from './nucleo/util.js';
+import { recuperacion } from './nucleo/recuperacion.js';
 import { partida, confirmarSalida } from './nucleo/salida.js';
 // Se carga al arrancar para no perder el aviso de instalación del navegador (beforeinstallprompt).
 import './nucleo/instalar.js';
@@ -29,6 +30,7 @@ async function navegar() {
   try {
     if (r === '/' || r === '') return await capaSimple('landing', () => import('./capas/landing/landing.js'));
     if (r === '/entrar') return await capaSimple('login', () => import('./capas/login/login.js'));
+    if (r === '/nueva-clave') return await capaSimple('login', () => import('./capas/login/nueva-clave.js'));
     if (r === '/privacidad') return await capaSimple('publico', () => import('./capas/publico/privacidad.js'));
     if (r === '/app' || r.startsWith('/app/')) return await capaSistema(r.slice(4));
     location.replace('#/');
@@ -144,16 +146,23 @@ const enlaceCorreo = nubeActiva() && paramsCorreo.get('token_hash') && paramsCor
   ? { tokenHash: paramsCorreo.get('token_hash'), tipo: paramsCorreo.get('type') } : null;
 if (enlaceCorreo) {
   import('./nucleo/cloud.js').then(async ({ nube }) => {
+    const esRecuperar = enlaceCorreo.tipo === 'recovery';
     let destino = '#/app';
     try {
       await nube.verificarEnlace(enlaceCorreo.tokenHash, enlaceCorreo.tipo);
-      const u = await nube.usuario().catch(() => null);
-      if (u) sesion.iniciar('adulto', { nombre: u.nombre, rol: u.rol, nube: true });
-      if (enlaceCorreo.tipo === 'recovery') destino = '#/app/cuenta?recuperar';
-      else aviso(enlaceCorreo.tipo === 'email_change' ? '¡Listo! Tu correo quedó actualizado.' : '¡Listo! Tu cuenta quedó confirmada.');
+      if (esRecuperar) {
+        // Sesión temporal solo para elegir la clave nueva: no entra al sistema.
+        recuperacion.iniciar();
+        destino = '#/nueva-clave';
+      } else {
+        const u = await nube.usuario().catch(() => null);
+        if (u) sesion.iniciar('adulto', { nombre: u.nombre, rol: u.rol, nube: true });
+        aviso(enlaceCorreo.tipo === 'email_change' ? '¡Listo! Tu correo quedó actualizado.' : '¡Listo! Tu cuenta quedó confirmada.');
+      }
     } catch {
-      destino = '#/entrar';
-      aviso('Este enlace venció o ya se usó. Pide uno nuevo.', 'mal');
+      // #/nueva-clave muestra "Enlace no válido" con el botón para pedir otro.
+      destino = esRecuperar ? '#/nueva-clave' : '#/entrar?como=adulto';
+      if (!esRecuperar) aviso('Este enlace venció o ya se usó. Pide uno nuevo.', 'mal');
     }
     history.replaceState(null, '', location.pathname + destino);
     navegar();
@@ -165,12 +174,21 @@ if (nubeActiva() && !enlaceCorreo) {
   import('./nucleo/cloud.js').then(({ nube }) => nube.alCambiarSesion(async (ev) => {
     const venia = new URLSearchParams(location.search).has('code');
     if (!venia && ev !== 'PASSWORD_RECOVERY') return;
+    if (ev === 'PASSWORD_RECOVERY') {
+      recuperacion.iniciar();
+      history.replaceState(null, '', location.pathname + '#/nueva-clave');
+      navegar();
+      return;
+    }
     const u = await nube.usuario().catch(() => null);
     if (u) sesion.iniciar('adulto', { nombre: u.nombre, rol: u.rol, nube: true });
-    history.replaceState(null, '', location.pathname + (ev === 'PASSWORD_RECOVERY' ? '#/app/cuenta?recuperar' : '#/app'));
+    history.replaceState(null, '', location.pathname + '#/app');
     navegar();
   })).catch(() => {});
 }
+
+// Si se cerró o recargó el sitio a mitad de una recuperación, la sesión temporal no debe seguir abierta.
+if (!enlaceCorreo && recuperacion.activa() && ruta() !== '/nueva-clave') recuperacion.cancelar();
 
 import('./modulos/recordatorios/index.js').then((m) => m.vigilarRecordatorios());
 sincronizarPendientes();

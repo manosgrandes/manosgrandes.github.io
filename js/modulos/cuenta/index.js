@@ -14,25 +14,12 @@ export async function render(app) {
     return;
   }
   const { nube } = await import('../../nucleo/cloud.js');
-  const recuperar = location.hash.includes('recuperar');
+  // Enlaces viejos (#/app/cuenta?recuperar): el cambio de clave vive ahora en #/nueva-clave.
+  if (location.hash.includes('recuperar')) { location.replace('#/nueva-clave'); return; }
 
   const pintar = async () => {
     let u = null;
     try { u = await nube.usuario(); } catch { /* sin conexión */ }
-
-    if (u && recuperar) {
-      app.innerHTML = `<section class="tarjeta pila" style="max-width:520px;margin:0 auto"><h1>🔑 Nueva contraseña</h1>
-        <form id="nueva-clave" class="pila"><div><label for="clave">Nueva contraseña</label><input id="clave" type="password" minlength="8" required autocomplete="new-password"></div><button class="btn">Guardar</button></form></section>`;
-      $('#nueva-clave', app).addEventListener('submit', async (e) => {
-        e.preventDefault();
-        try {
-          await nube.cambiarClave($('#clave', app).value);
-          aviso('Contraseña actualizada.');
-          location.hash = '#/app/cuenta';
-        } catch (err) { aviso(err.message, 'mal'); }
-      });
-      return;
-    }
 
     if (u) {
       sesion.sincronizar(u);

@@ -1,7 +1,8 @@
 // Guía de bienvenida paso a paso: la primera vez que un niño, una familia o un docente
 // entra al sistema, Isabella le explica de qué trata su perfil y qué puede hacer.
 // Cada paso puede resaltar un elemento del menú (data-mod) o de la barra superior.
-// Se guarda en este dispositivo que la guía ya se vio (por perfil de niño o por rol adulto).
+// Cuentas en la nube: "ya vista" se guarda en la cuenta (sale una sola vez, en cualquier dispositivo).
+// Perfiles de niño y adultos sin cuenta: se guarda en este dispositivo.
 
 import { sesion } from '../../nucleo/sesion.js';
 import { perfiles } from '../../nucleo/store.js';
@@ -50,6 +51,7 @@ function contexto() {
   }
   if (s.tipo === 'adulto') {
     const rol = s.rol === 'docente' ? 'docente' : 'familia';
+    if (s.nube) return { rol, nube: true, nombre: s.nombre || '' };
     return { rol, clave: `mgdc:guia:${rol}`, nombre: s.nombre || '' };
   }
   return null;
@@ -57,14 +59,42 @@ function contexto() {
 
 const yaVista = (clave) => { try { return localStorage.getItem(clave) === '1'; } catch { return true; } };
 const marcarVista = (clave) => { try { localStorage.setItem(clave, '1'); } catch { /* sin almacenamiento */ } };
+// Caché local por cuenta: evita consultar la sesión de Supabase en cada cambio de vista.
+const claveCuenta = (id) => `mgdc:guia:cuenta:${id}`;
+const nube = () => import('../../nucleo/cloud.js').then((m) => m.nube);
+
+let cuentaId = null;
+let revisando = false;
+
+/** Marca la guía como vista: en la cuenta (si hay nube) o en este dispositivo. */
+function marcar(c) {
+  if (!c.nube) { marcarVista(c.clave); return; }
+  if (cuentaId) marcarVista(claveCuenta(cuentaId));
+  nube().then((n) => n.marcarGuiaVista()).then((id) => { if (id) marcarVista(claveCuenta(id)); }).catch(() => { /* sin conexión: se reintenta la próxima vez */ });
+}
 
 /** ¿Esta sesión tiene guía? (para mostrar "Ver la guía otra vez" en el menú). */
 export const tieneGuia = () => Boolean(contexto());
 
-/** Muestra la guía solo si es la primera vez de este perfil o rol en el dispositivo. */
-export function mostrarSiPrimeraVez() {
+/** Muestra la guía solo la primera vez: cuenta nueva, o perfil/rol nuevo en el dispositivo si no hay cuenta. */
+export async function mostrarSiPrimeraVez() {
   const c = contexto();
-  if (c && !yaVista(c.clave)) mostrar();
+  if (!c || abierta || revisando) return;
+  if (!c.nube) { if (!yaVista(c.clave)) mostrar(); return; }
+  revisando = true;
+  try {
+    const n = await nube();
+    const g = await n.estadoGuia();
+    if (!g) return;
+    cuentaId = g.id;
+    if (yaVista(claveCuenta(g.id))) return;
+    if (g.pendiente) { mostrar(); return; }
+    // Cuenta antigua: se guarda en la cuenta para no volver a calcularlo.
+    marcarVista(claveCuenta(g.id));
+    if (!g.marcada) n.marcarGuiaVista().catch(() => { /* sin conexión */ });
+  } catch { /* sin nube: no se muestra */ } finally {
+    revisando = false;
+  }
 }
 
 const visible = (el) => {
@@ -164,7 +194,7 @@ export function mostrar() {
   };
 
   const cerrar = (destino) => {
-    marcarVista(c.clave);
+    marcar(c);
     removeEventListener('resize', ubicarFoco);
     document.removeEventListener('keydown', teclas, true);
     capa.remove();
