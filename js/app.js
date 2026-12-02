@@ -9,7 +9,8 @@ import { CONFIG, nubeActiva } from './config.js';
 import { sincronizarPendientes } from './nucleo/store.js';
 import { sesion } from './nucleo/sesion.js';
 import { detener } from './nucleo/speech.js';
-import { esc } from './nucleo/util.js';
+import { esc, aviso } from './nucleo/util.js';
+import { partida, confirmarSalida } from './nucleo/salida.js';
 // Se carga al arrancar para no perder el aviso de instalación del navegador (beforeinstallprompt).
 import './nucleo/instalar.js';
 
@@ -92,7 +93,26 @@ async function capaSistema(resto) {
   import('./capas/sistema/guia.js').then((g) => g.mostrarSiPrimeraVez()).catch(() => {});
 }
 
-window.addEventListener('hashchange', navegar);
+// Juego a medias: antes de cambiar de vista se pide confirmación.
+// Los enlaces se detienen antes de tocar la dirección (el historial queda limpio).
+document.addEventListener('click', async (e) => {
+  if (!partida.activa() || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.target === '_blank') return;
+  const destino = a.getAttribute('href');
+  if (destino === location.hash) return;
+  e.preventDefault();
+  if (await confirmarSalida()) location.hash = destino;
+}, true);
+
+// Botón "Atrás" del navegador o cambios hechos por código: se vuelve a la dirección
+// del juego mientras se pregunta; si acepta salir, se navega al destino.
+window.addEventListener('hashchange', async (e) => {
+  if (!partida.activa()) { navegar(); return; }
+  const destino = location.hash;
+  history.replaceState(history.state, '', e.oldURL);
+  if (await confirmarSalida()) location.hash = destino;
+});
 
 // Estadísticas de visitas sin cookies (opcional)
 if (CONFIG.cloudflareAnalyticsToken) {
@@ -117,8 +137,31 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-// Enlaces de correo de Supabase (confirmar cuenta / recuperar clave) llegan con ?code=...
-if (nubeActiva()) {
+// Enlaces de los correos (supabase/plantillas-correo): ?token_hash=...&type=recovery|email|email_change.
+// Se verifican antes de mostrar cualquier pantalla, para no pasar por el landing.
+const paramsCorreo = new URLSearchParams(location.search);
+const enlaceCorreo = nubeActiva() && paramsCorreo.get('token_hash') && paramsCorreo.get('type')
+  ? { tokenHash: paramsCorreo.get('token_hash'), tipo: paramsCorreo.get('type') } : null;
+if (enlaceCorreo) {
+  import('./nucleo/cloud.js').then(async ({ nube }) => {
+    let destino = '#/app';
+    try {
+      await nube.verificarEnlace(enlaceCorreo.tokenHash, enlaceCorreo.tipo);
+      const u = await nube.usuario().catch(() => null);
+      if (u) sesion.iniciar('adulto', { nombre: u.nombre, rol: u.rol, nube: true });
+      if (enlaceCorreo.tipo === 'recovery') destino = '#/app/cuenta?recuperar';
+      else aviso(enlaceCorreo.tipo === 'email_change' ? '¡Listo! Tu correo quedó actualizado.' : '¡Listo! Tu cuenta quedó confirmada.');
+    } catch {
+      destino = '#/entrar';
+      aviso('Este enlace venció o ya se usó. Pide uno nuevo.', 'mal');
+    }
+    history.replaceState(null, '', location.pathname + destino);
+    navegar();
+  }).catch(() => { history.replaceState(null, '', location.pathname); navegar(); });
+}
+
+// Enlaces antiguos de Supabase (confirmar cuenta / recuperar clave) llegan con ?code=...
+if (nubeActiva() && !enlaceCorreo) {
   import('./nucleo/cloud.js').then(({ nube }) => nube.alCambiarSesion(async (ev) => {
     const venia = new URLSearchParams(location.search).has('code');
     if (!venia && ev !== 'PASSWORD_RECOVERY') return;
@@ -131,4 +174,4 @@ if (nubeActiva()) {
 
 import('./modulos/recordatorios/index.js').then((m) => m.vigilarRecordatorios());
 sincronizarPendientes();
-navegar();
+if (!enlaceCorreo) navegar();

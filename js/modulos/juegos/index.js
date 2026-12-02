@@ -2,6 +2,7 @@ import { perfiles, progreso, JUEGOS } from '../../nucleo/store.js';
 import { dientinDice } from '../../nucleo/character.js';
 import { estrellas } from '../../nucleo/util.js';
 import { sesion } from '../../nucleo/sesion.js';
+import { nivelAbierto, TOTAL_NIVELES } from './games/niveles.js';
 
 // color: fondo pastel de la tarjeta · tinta: color fuerte para borde, botón y detalles.
 export const LISTA_JUEGOS = [
@@ -18,7 +19,7 @@ export function render(app) {
   // Un adulto puede probar los juegos, pero las estrellas se guardan en el perfil de cada niño.
   const adulto = sesion.actual()?.tipo === 'adulto';
   app.innerHTML = `
-  ${dientinDice(p ? `¡Vamos, ${p.apodo}! Tienes ${LISTA_JUEGOS.length} juegos. Gana hasta 3 estrellas en cada uno.`
+  ${dientinDice(p ? `¡Vamos, ${p.apodo}! Tienes ${LISTA_JUEGOS.length} juegos. Cada uno tiene ${TOTAL_NIVELES} niveles: gana estrellas para abrir el siguiente.`
     : adulto ? `Hay ${LISTA_JUEGOS.length} juegos. Puede probarlos, pero para que el niño guarde sus estrellas debe entrar con su perfil.`
     : `¡Hay ${LISTA_JUEGOS.length} juegos para ti! Si creas tu perfil, guardo tus estrellas y medallas.`)}
   ${p ? '' : `<p><a class="btn btn-sol" href="#/entrar">🙂 ${adulto ? 'Entrar con el perfil del niño' : 'Entrar con mi perfil'}</a></p>`}
@@ -31,6 +32,7 @@ export function render(app) {
         <span class="icono">${j.icono}</span>
         <h3>${JUEGOS[`juego:${j.id}`]}</h3>
         <p>${j.desc}</p>
+        <span class="juego-nivel">🗺️ Nivel ${nivelAbierto(j.id)} de ${TOTAL_NIVELES}</span>
         <span class="juego-pie">${m ? estrellas(m.estrellas) : '<span class="suave chico">Aún sin estrellas</span>'}<span class="juego-jugar">▶ Jugar</span></span>
       </a>`;
     }).join('')}

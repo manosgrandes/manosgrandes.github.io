@@ -9,6 +9,7 @@ import { esc, $, avatarHTML } from '../../nucleo/util.js';
 import { isabellaAvatar, darVida } from '../../nucleo/sofi.js';
 import { rotarConsejos } from '../../nucleo/consejos.js';
 import { icono } from '../../nucleo/iconos.js';
+import { confirmarSalida } from '../../nucleo/salida.js';
 import { ilustracion } from '../../nucleo/ilustraciones.js';
 import { mostrarInstalar, puedeOfrecer } from '../../nucleo/instalar.js';
 
@@ -95,6 +96,7 @@ export function montar(raiz) {
   window.addEventListener('mgdc:instalar', pintarInstalar);
   pintarInstalar();
   $('#salir', raiz).addEventListener('click', async () => {
+    if (!(await confirmarSalida())) return; // juego a medias: pregunta antes de cerrar sesión
     await sesion.cerrar();
     location.hash = '#/entrar'; // al login; desde ahí, "← Inicio" lleva a la página pública
   });

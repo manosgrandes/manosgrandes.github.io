@@ -38,6 +38,32 @@
       ],
       "port": 5195,
       "autoPort": false
+    },
+    {
+      "name": "sitio-4",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5197",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 5197,
+      "autoPort": false
+    },
+    {
+      "name": "sitio-5",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5199",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 5199,
+      "autoPort": false
     }
   ]
 }

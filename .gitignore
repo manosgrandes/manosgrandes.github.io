@@ -3,3 +3,4 @@
 Thumbs.db
 _prueba/
 hs_err_pid*.log
+supabase/.secretos-push.txt

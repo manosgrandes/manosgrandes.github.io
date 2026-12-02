@@ -70,6 +70,12 @@ export const nube = {
     const c = await sb();
     return ok(await c.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + location.pathname }));
   },
+  /** Enlaces de correo con token_hash (recuperar clave, confirmar cuenta, cambiar correo).
+   *  A diferencia de ?code= (PKCE), funcionan aunque se abran en otro navegador o en el celular. */
+  async verificarEnlace(tokenHash, tipo) {
+    const c = await sb();
+    return ok(await c.auth.verifyOtp({ token_hash: tokenHash, type: tipo }));
+  },
   async cambiarClave(clave) {
     const c = await sb();
     return ok(await c.auth.updateUser({ password: clave }));
@@ -190,6 +196,8 @@ export const nube = {
     return ok(await c.from('foro_temas').select('id, titulo, autor_nombre, categoria, creado, foro_respuestas(count)').eq('oculto', false).order('creado', { ascending: false }).limit(100));
   },
   async tema(id) {
+    // Un enlace con un id mal escrito no es un error de la base: simplemente no existe.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return { tema: null, respuestas: [] };
     const c = await sb();
     const tema = ok(await c.from('foro_temas').select('*').eq('id', id).maybeSingle());
     const respuestas = ok(await c.from('foro_respuestas').select('*').eq('tema_id', id).eq('oculto', false).order('creado'));
@@ -224,6 +232,18 @@ export const nube = {
     const temas = ok(await c.from('foro_temas').select('id, titulo, cuerpo, autor_nombre, reportes').gt('reportes', 0).eq('oculto', false));
     const resp = ok(await c.from('foro_respuestas').select('id, cuerpo, autor_nombre, reportes, tema_id').gt('reportes', 0).eq('oculto', false));
     return { temas, resp };
+  },
+
+  // ---------- Avisos push (supabase/migracion-003-avisos-push.sql) ----------
+  async guardarPush({ endpoint, p256dh, auth, manana, noche, zona }) {
+    const c = await sb();
+    return ok(await c.rpc('guardar_suscripcion_push', {
+      p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_manana: manana, p_noche: noche, p_zona: zona,
+    }));
+  },
+  async borrarPush(endpoint) {
+    const c = await sb();
+    return ok(await c.rpc('borrar_suscripcion_push', { p_endpoint: endpoint }));
   },
 
   // ---------- Contacto y boletín ----------

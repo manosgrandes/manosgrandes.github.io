@@ -79,14 +79,42 @@ Sin código: todo se configura en los paneles de Brevo y Supabase.
 5. En **Authentication → Rate Limits**, sube **Rate limit for sending emails** (por ejemplo a 30 por hora). Con SMTP propio ya no aplica el límite del correo gratuito de Supabase.
 6. Prueba: en el sitio, **Cuenta → ¿Olvidaste tu contraseña?** con un correo real. Debe llegar el enlace y abrir **Cuenta** para poner la clave nueva. Si no llega, revisa **Transactional → Logs** en Brevo.
 7. Opcional: con el correo ya funcionando puedes encender **Confirm email** en **Authentication → Sign In / Providers**. La aprobación de docentes por el administrador sigue igual.
-8. Opcional: traduce los textos en **Authentication → Emails → Templates** (*Confirm signup*, *Reset password*).
+8. Plantillas en español con el logo de Dientín: están en `supabase/plantillas-correo/`. Pega cada archivo en **Authentication → Emails → Templates**, en el campo *Body*, y pon su asunto en *Subject*:
+   - `recuperar-contrasena.html` → *Reset password* · asunto `Cambia tu contraseña · Manos Grandes, Dientes Chiquitos`
+   - `confirmar-cuenta.html` → *Confirm sign up* · asunto `Confirma tu cuenta · Manos Grandes, Dientes Chiquitos`
+   - `cambiar-correo.html` → *Change email address* · asunto `Confirma tu nuevo correo · Manos Grandes, Dientes Chiquitos`
+
+   El logo se carga desde `https://manosgrandes.github.io/icons/icon-192.png`. Si el sitio cambia de dirección, actualiza esa URL en las plantillas.
+
+   Los botones llevan a `?token_hash=...&type=...`, que `js/app.js` verifica al abrir el sitio. Así funcionan aunque el correo se abra en otro navegador o en el celular. Los saludos usan el nombre del perfil: si la base de datos ya existía, ejecuta `supabase/migracion-004-nombre-en-correos.sql` en el SQL Editor.
 
 **Límites del plan gratuito de Supabase:**
 - 500 MB de base de datos.
 - 1 GB de archivos (las imágenes de los cuentos).
 - El proyecto se **pausa tras 7 días sin actividad**. Se reactiva desde el panel de Supabase. Mientras está pausado, el sitio sigue funcionando en modo local.
 
+## Avisos push (opcional, gratis)
+
+Con esto, el aviso "¡Hora de cepillarse!" llega a la barra del celular aunque la app esté cerrada o minimizada. Sin estos pasos, el aviso solo sale con la página abierta. En iPhone solo funciona con la app instalada en la pantalla de inicio (iOS 16.4 o más nuevo).
+
+1. Genera las claves VAPID en una terminal: `npx web-push generate-vapid-keys`.
+2. Copia la **Public Key** en `vapidPublicKey` de `js/config.js`. La **Private Key** nunca va en el sitio.
+3. En Supabase, **Edge Functions → Secrets**, crea estos secretos:
+   - `VAPID_PUBLICA`: la clave pública.
+   - `VAPID_PRIVADA`: la clave privada.
+   - `VAPID_CONTACTO`: `mailto:` seguido de un correo del proyecto.
+   - `CRON_SECRETO`: una contraseña larga inventada (por ejemplo, el resultado de `npx uuid`).
+4. En **Edge Functions → Deploy a new function → Via Editor**, nómbrala `enviar-recordatorios` y pega `supabase/functions/enviar-recordatorios/index.ts`. Después, en sus ajustes, apaga **Verify JWT** (la protege `CRON_SECRETO`).
+5. En **SQL Editor**, guarda el mismo `CRON_SECRETO` en Vault:
+   `select vault.create_secret('LA-MISMA-CONTRASEÑA', 'avisos_cron_secreto');`
+6. En **SQL Editor**, ejecuta `supabase/migracion-003-avisos-push.sql`. Crea la tabla y programa el envío cada minuto.
+7. Publica el sitio. En el celular: **Recordatorios → Activar avisos**. Debe salir un aviso de prueba.
+
+Para revisar: **Edge Functions → enviar-recordatorios → Logs** muestra cuántos avisos salen cada minuto. Si el sitio está en modo local (sin nube), todo sigue funcionando como antes.
+
 ## Otras opciones de `js/config.js`
+
+- `vapidPublicKey`: clave pública para los avisos push (ver "Avisos push").
 
 - `formspreeEndpoint`: formulario de contacto sin Supabase (https://formspree.io, plan gratis de 50 envíos al mes).
 - `correoContacto`: último recurso; abre el programa de correo del visitante.

@@ -16,6 +16,11 @@ export const CONFIG = {
   supabaseUrl: 'https://fuwwyhlxhlnxjiemvqsr.supabase.co',
   supabaseAnonKey: 'sb_publishable_HLAPbHrfflTlgctF9z0HrQ_7_R0Xb_2',
 
+  // --- Avisos push de cepillado (opcional, requiere Supabase) ---
+  // Clave PÚBLICA VAPID. Se genera con: npx web-push generate-vapid-keys
+  // La privada va solo en los secretos de la Edge Function. Ver README, "Avisos push".
+  vapidPublicKey: 'BC0YvRDMjw4wYfBKfDv55BPWt26LZgccwviOjy6U8pesMs_gDxPX_jBCl6IwAql2UBjVKj1mu3Rhuc6pwn1Fmv4',
+
   // --- Formulario de contacto sin Supabase (opcional) ---
   // Endpoint de Formspree (https://formspree.io), p. ej. 'https://formspree.io/f/abcdwxyz'.
   formspreeEndpoint: '',

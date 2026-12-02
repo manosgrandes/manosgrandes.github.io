@@ -1120,3 +1120,11 @@ body[data-capa="sistema"] .temp-info h3 { margin: 0; font-size: 1.05rem; color: 
 @media (prefers-reduced-motion: reduce) {
   .temp-caja::before, .temp-caja::after, .temp-diente, .temp-caja.corre .temp-diente, .temp-caja.termina .temp-diente { animation: none; }
 }
+
+/* =====================================================================
+   Confirmar salida de un juego a medias
+   ===================================================================== */
+.salida-juego { z-index: 120; }
+.salida-cara { display: flex; justify-content: center; margin: .2rem 0 .4rem; }
+.salida-texto { color: var(--tinta-suave); line-height: 1.5; margin: 0 0 .4rem; }
+.salida-texto b { color: var(--tinta); }

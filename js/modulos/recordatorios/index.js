@@ -1,4 +1,5 @@
-// Recordatorios sin servidor: archivo de calendario (.ics), aviso del navegador y calendario imprimible.
+// Recordatorios: archivo de calendario (.ics), avisos push (con la nube y clave VAPID;
+// llegan con la app cerrada), aviso local de respaldo y calendario imprimible.
 
 import { crearICS } from '../../nucleo/ics.js';
 import { descargar, aviso, esc } from '../../nucleo/util.js';
@@ -6,8 +7,10 @@ import { dientinDice } from '../../nucleo/character.js';
 import { perfiles } from '../../nucleo/store.js';
 import { ilusTitulo } from '../../nucleo/ilustraciones.js';
 import { mostrarInstalar, puedeOfrecer, esIOS, instalada } from '../../nucleo/instalar.js';
+import { CONFIG, nubeActiva } from '../../config.js';
 
 const K = 'mgdc:recordatorio';
+const K_PUSH = 'mgdc:push';
 
 export function render(app) {
   const guardado = JSON.parse(localStorage.getItem(K) || 'null') || { manana: '07:00', noche: '19:30' };
@@ -31,7 +34,9 @@ export function render(app) {
 
     <section class="tarjeta pila tarjeta-avisos">
       <h2>${ilusTitulo('campana')}Aviso en este dispositivo</h2>
-      <p>Si dejas esta página abierta (o instalada como aplicación), Dientín te avisará a la hora del cepillado.</p>
+      <p>${CONFIG.vapidPublicKey && nubeActiva()
+        ? 'Activa los avisos y Dientín te avisará a la hora del cepillado en la barra del celular, aunque la app esté cerrada.'
+        : 'Si dejas esta página abierta (o instalada como aplicación), Dientín te avisará a la hora del cepillado.'}</p>
       ${puedeOfrecer() ? `<div class="inst-recordatorio"><p><strong>📲 Mejor como app:</strong> instálala en el celular para que los avisos lleguen más fácil${esIOS() ? ' (en iPhone es obligatorio)' : ''}.</p><button type="button" class="btn btn-mini btn-sol" id="instalar-desde-avisos">Instalar la app</button></div>` : ''}
       <button class="btn" id="notif">🔔 Activar avisos</button>
       <p class="ayuda" id="estado-notif"></p>
@@ -68,7 +73,11 @@ export function render(app) {
     localStorage.setItem(K, JSON.stringify(h));
     return h;
   };
-  app.querySelector('#horas').addEventListener('change', leerHoras);
+  // Al cambiar una hora, el servidor de avisos también se entera.
+  app.querySelector('#horas').addEventListener('change', () => {
+    const h = leerHoras();
+    if (localStorage.getItem(K_PUSH) === 'si') activarPush(h).catch(() => {});
+  });
 
   app.querySelector('#ics').addEventListener('click', () => {
     const h = leerHoras();
@@ -86,7 +95,9 @@ export function render(app) {
     if (!('Notification' in window)) estadoNotif.textContent = esIOS() && !instalada()
       ? 'En iPhone los avisos funcionan solo con la app instalada. Toca "Instalar la app" de arriba.'
       : 'Este navegador no permite avisos. Usa el archivo de calendario.';
-    else if (Notification.permission === 'granted') estadoNotif.textContent = '✅ Avisos activados mientras la página esté abierta.';
+    else if (Notification.permission === 'granted') estadoNotif.textContent = localStorage.getItem(K_PUSH) === 'si'
+      ? '✅ Avisos activados: llegan a la barra del celular aunque la app esté cerrada.'
+      : '✅ Avisos activados mientras la página esté abierta.';
     else if (Notification.permission === 'denied') estadoNotif.textContent = 'Los avisos están bloqueados en la configuración del navegador.';
   };
   pintarNotif();
@@ -94,8 +105,12 @@ export function render(app) {
     if (!('Notification' in window)) return;
     const permiso = await Notification.requestPermission();
     localStorage.setItem('mgdc:avisos', permiso === 'granted' ? 'si' : 'no');
+    if (permiso === 'granted') {
+      await activarPush(leerHoras()).catch(() => false);
+      avisar('🦷 ¡Avisos activados!', opcionesAviso('Así te avisará Dientín a la hora del cepillado.'));
+      aviso('¡Listo! Dientín te avisará a la hora del cepillado.');
+    }
     pintarNotif();
-    if (permiso === 'granted') aviso('¡Listo! Dientín te avisará a la hora del cepillado.');
   });
 
   let intervalo;
@@ -132,7 +147,57 @@ export function render(app) {
       }
     }, 1000);
   });
+  // Llegó desde el botón "Empezar los 2 minutos" del aviso: arranca el temporizador.
+  if (location.hash.split('?')[1] === 'temporizador') {
+    history.replaceState(history.state, '', '#/app/recordatorios');
+    setTimeout(() => caja.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100); // después del scroll al inicio del enrutador
+    app.querySelector('#temp').click();
+  }
   return () => clearInterval(intervalo);
+}
+
+/**
+ * Opciones del aviso: icono grande, icono chico de la barra (badge), imagen, vibración y botón.
+ * sw.js usa las mismas para los avisos push; si cambias algo aquí, cámbialo allá también.
+ */
+function opcionesAviso(cuerpo) {
+  return {
+    body: cuerpo,
+    icon: 'icons/icon-192.png',
+    badge: 'icons/badge-96.png',
+    image: 'img/dientin-nuevo.webp',
+    vibrate: [200, 100, 200, 100, 300],
+    tag: 'cepillado',
+    renotify: true,
+    lang: 'es',
+    data: { url: './#/app/recordatorios' },
+    actions: [{ action: 'temporizador', title: '⏱️ Empezar los 2 minutos' }],
+  };
+}
+
+/** Convierte la clave VAPID (base64url) al formato que pide pushManager.subscribe. */
+function claveVapid(b64) {
+  const base = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(base), (c) => c.charCodeAt(0));
+}
+
+/**
+ * Suscribe el dispositivo a los avisos push del servidor (llegan con la app cerrada).
+ * Devuelve false si no se puede (sin nube, sin clave VAPID o navegador sin push).
+ */
+async function activarPush(horas) {
+  if (!CONFIG.vapidPublicKey || !nubeActiva() || !('PushManager' in window) || !navigator.serviceWorker) return false;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription()
+    || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveVapid(CONFIG.vapidPublicKey) });
+  const { endpoint, keys } = sub.toJSON();
+  const { nube } = await import('../../nucleo/cloud.js');
+  await nube.guardarPush({
+    endpoint, p256dh: keys.p256dh, auth: keys.auth, manana: horas.manana, noche: horas.noche,
+    zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Bogota',
+  });
+  localStorage.setItem(K_PUSH, 'si');
+  return true;
 }
 
 /**
@@ -147,17 +212,28 @@ async function avisar(titulo, opciones) {
   try { new Notification(titulo, opciones); } catch { /* el navegador no permite avisos */ }
 }
 
-/** Revisa cada minuto si es hora de un recordatorio (cuando la página está abierta). */
+/**
+ * Al abrir el sitio renueva la suscripción push (también pasa a push a quien ya tenía
+ * avisos activados). Si no hay push, revisa cada 30 s si es hora de un recordatorio
+ * (eso solo funciona con la página abierta).
+ */
 export function vigilarRecordatorios() {
+  const permitido = () => localStorage.getItem('mgdc:avisos') === 'si' && window.Notification?.permission === 'granted';
+  if (permitido()) {
+    const h = JSON.parse(localStorage.getItem(K) || 'null') || { manana: '07:00', noche: '19:30' };
+    activarPush(h).catch(() => {});
+  } else if (window.Notification?.permission === 'denied') {
+    localStorage.removeItem(K_PUSH);
+  }
   setInterval(() => {
-    if (localStorage.getItem('mgdc:avisos') !== 'si' || window.Notification?.permission !== 'granted') return;
+    if (!permitido() || localStorage.getItem(K_PUSH) === 'si') return;
     const h = JSON.parse(localStorage.getItem(K) || 'null') || { manana: '07:00', noche: '19:30' };
     const ahora = new Date();
     const hhmm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
     const clave = `${ahora.toDateString()} ${hhmm}`;
     if ((hhmm === h.manana || hhmm === h.noche) && localStorage.getItem('mgdc:ultimoAviso') !== clave) {
       localStorage.setItem('mgdc:ultimoAviso', clave);
-      avisar('🦷 ¡Hora de cepillarse!', { body: 'Dientín te espera: dos minutos y con un adulto que repase.', icon: 'icons/icon.svg' });
+      avisar('🦷 ¡Hora de cepillarse!', opcionesAviso('Dientín te espera: dos minutos y con un adulto que repase.'));
     }
   }, 30000);
 }

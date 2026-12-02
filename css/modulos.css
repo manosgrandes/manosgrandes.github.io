@@ -93,7 +93,7 @@
 .opciones .btn { font-size: 1.15rem; min-height: 86px; border-radius: 22px; box-shadow: 0 6px 0 rgba(0, 0, 0, .12); }
 
 /* Memoria */
-.memoria { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; max-width: 560px; margin: 0 auto; }
+.memoria { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .7rem; max-width: 560px; margin: 0 auto; }
 .carta { aspect-ratio: 1; border: 4px solid #fff; border-radius: 20px; font-size: clamp(2rem, 8vw, 3.2rem); cursor: pointer; color: transparent; position: relative;
   transition: transform .3s, background-color .3s, box-shadow .3s;
   background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .35) 0 14%, transparent 15%), linear-gradient(135deg, #B8A5ED, #7C6AF2);
@@ -174,8 +174,62 @@
 .numeros .btn:nth-child(3) { --b: #A8E3C6; --b2: #8FD9B5; --t: #0F4430; }
 .numeros .btn.correcta { box-shadow: 0 0 0 6px var(--menta), 0 6px 0 rgba(0, 0, 0, .15); animation: brinco .5s; }
 
+/* Niveles */
+.niveles { display: flex; justify-content: center; align-items: center; gap: clamp(.4rem, 2vw, 1rem); flex-wrap: wrap; position: relative; margin: .4rem auto 0; padding: .4rem; max-width: 560px; }
+.niveles::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(.4rem + 30px); height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--jt) 45%, #fff) 0 12px, transparent 12px 20px); z-index: 0; }
+.nivel-btn { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .15rem; font: inherit; cursor: pointer; background: none; border: 0; padding: 0; color: var(--tinta); }
+.nivel-num { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; font-size: 1.6rem; font-weight: 900; color: #fff; border: 4px solid #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--jt) 55%, #fff), var(--jt)); box-shadow: 0 5px 0 color-mix(in srgb, var(--jt) 65%, #000), 0 10px 16px -8px rgba(0, 0, 0, .35); transition: transform .2s; }
+.nivel-btn:hover .nivel-num { transform: translateY(-3px); }
+.nivel-btn.activo .nivel-num { transform: scale(1.18); box-shadow: 0 0 0 5px color-mix(in srgb, var(--jt) 35%, #fff), 0 5px 0 color-mix(in srgb, var(--jt) 65%, #000); animation: latido 1.6s infinite; }
+.nivel-btn.bloqueado { cursor: not-allowed; }
+.nivel-btn.bloqueado .nivel-num { background: #E3E6EE; box-shadow: 0 5px 0 #C5CAD6; font-size: 1.3rem; }
+.nivel-btn:focus-visible { outline: none; }
+.nivel-btn:focus-visible .nivel-num { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.nivel-est { font-size: .95rem; letter-spacing: -.05em; line-height: 1; }
+.nivel-est i { font-style: normal; color: #D9DDE6; }
+.nivel-est i.si { color: #F5B82E; text-shadow: 0 1px 0 #C98A0A; }
+.nivel-desc { margin: .2rem auto 0; max-width: 480px; font-size: 1.05rem; }
+.nivel-chip { display: inline-block; margin: 0 auto; padding: .25rem .9rem; border-radius: 999px; background: var(--jt); color: #fff; font-weight: 800; font-size: .95rem; }
+.nivel-nuevo { font-size: 1.15rem; animation: brinco .8s 2; }
+.juego-nivel { font-size: .82rem; font-weight: 800; color: color-mix(in srgb, var(--jt) 70%, var(--tinta)); }
+
+/* Tiempo y rachas */
+.barra-tiempo { margin: 0 auto .8rem; max-width: 560px; }
+.barra-tiempo > i { width: 100%; background: linear-gradient(90deg, #5BD3A4, #F5C84A 60%, #F08A5D); transition: none; }
+.barra-tiempo.urge { animation: sacude .4s; }
+.barra-tiempo.urge > i { background: #F06A6A; }
+.marcador .urge { background: #FFE4E4; border-color: #F5A3A3; color: #B42828; animation: latido .5s infinite; }
+.marcador .racha { background: #FFF1DC; border-color: #F7C27A; }
+
+/* Cepillado: dientes, espuma y brillo */
+.boca:focus:not(:focus-visible) { outline: none; }
+.boca .suciedad { transition: opacity .2s, transform .3s; }
+.boca .suciedad.fuera { opacity: 0 !important; }
+.boca .suciedad.nueva { animation: mancha-nueva .5s cubic-bezier(.3, 1.6, .6, 1); }
+.boca .bichito { animation: menear .45s infinite alternate; transform-box: fill-box; transform-origin: center; }
+.boca .diente { transition: filter .3s; }
+.boca .diente .destello { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.boca .diente.brilla { filter: drop-shadow(0 0 6px #FFF6C2) drop-shadow(0 0 2px #fff); }
+.boca .diente.brilla .destello { animation: destello 1.6s ease-out; }
+.boca .burbuja-esp { fill: #fff; stroke: #CFEAFB; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: espuma .9s ease-out forwards; }
+@keyframes espuma { 0% { transform: scale(.2); opacity: .95; } 60% { opacity: .9; } 100% { transform: scale(1.25) translateY(-8px); opacity: 0; } }
+@keyframes destello { 0% { opacity: 0; transform: scale(.2) rotate(0); } 30% { opacity: 1; transform: scale(1.3) rotate(45deg); } 100% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+@keyframes mancha-nueva { from { transform: scale(0); } }
+
+/* Bacterias: fuertes, que corren y barrido del cepillo mágico */
+.bicho.fuerte { filter: hue-rotate(200deg) saturate(1.6) drop-shadow(0 4px 4px rgba(0, 0, 0, .18)); font-size: clamp(3.2rem, 10vw, 4.4rem); }
+.bicho.fuerte.herida { filter: hue-rotate(200deg) saturate(.8) brightness(1.2); font-size: clamp(2.6rem, 8vw, 3.6rem); }
+.bicho.corre { animation: aparecer .2s, correr var(--dur, 1500ms) linear forwards; }
+@keyframes correr { to { translate: var(--dx) var(--dy); } }
+.bicho.corre.atrapado { animation: pop .3s forwards; }
+.bicho-ej { filter: hue-rotate(200deg) saturate(1.6); }
+.tablero-bacterias.barrido::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .85) 50%, transparent 70%); animation: barrido .6s ease-out forwards; }
+@keyframes barrido { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .juego-tarjeta, .juego-nuevo, .deco-flota, .burbuja-icono, .bicho { animation: none !important; }
+  .juego-tarjeta, .juego-nuevo, .deco-flota, .burbuja-icono, .bicho, .nivel-btn .nivel-num, .boca .bichito, .marcador .urge { animation: none !important; }
+  .bicho.corre { animation: none !important; }
 }
 
 /* Fin de juego */

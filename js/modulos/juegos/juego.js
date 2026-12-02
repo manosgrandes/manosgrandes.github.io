@@ -1,5 +1,6 @@
 import { JUEGOS } from '../../nucleo/store.js';
 import { LISTA_JUEGOS } from './index.js';
+import { partida } from '../../nucleo/salida.js';
 
 const MODULOS = {
   cepillado: () => import('./games/cepillado.js'),
@@ -22,5 +23,9 @@ export async function render(app, [id]) {
   </div>
   <section class="zona-juego" id="zona" style="--jc:${info.color};--jt:${info.tinta}"></section>`;
   const juego = await MODULOS[id]();
-  return juego.iniciar(app.querySelector('#zona'));
+  const limpiarJuego = juego.iniciar(app.querySelector('#zona'));
+  return () => {
+    partida.terminar();
+    if (typeof limpiarJuego === 'function') limpiarJuego();
+  };
 }
