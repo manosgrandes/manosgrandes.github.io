@@ -19,7 +19,7 @@ Es un **sitio estático**: HTML, CSS y JavaScript, sin compilación ni servidor 
 | Calendario de estrellas imprimible | ✅ | ✅ |
 | Cuentas de docentes y familias | — | ✅ |
 | Foro con reportes y moderación | — | ✅ |
-| Contacto y boletín | ✅ con Formspree o correo | ✅ los mensajes llegan al panel de administración |
+| Contacto y boletín | ✅ con Formspree o correo | ✅ los mensajes llegan al panel de administración y, si se activa, al correo |
 | Panel de administración con estadísticas | — | ✅ |
 | Funciona sin internet (PWA, instalable) | ✅ | ✅ (lo que requiere nube necesita conexión) |
 | Estadísticas de visitas sin cookies | ✅ con Cloudflare Web Analytics (opcional) | ✅ |
@@ -111,6 +111,21 @@ Con esto, el aviso "¡Hora de cepillarse!" llega a la barra del celular aunque l
 7. Publica el sitio. En el celular: **Recordatorios → Activar avisos**. Debe salir un aviso de prueba.
 
 Para revisar: **Edge Functions → enviar-recordatorios → Logs** muestra cuántos avisos salen cada minuto. Si el sitio está en modo local (sin nube), todo sigue funcionando como antes.
+
+## Mensajes de contacto por correo (opcional, gratis)
+
+Sin esto, los mensajes del formulario de **Contacto** solo se ven en **Administración**. Con esto, además llegan al correo del proyecto, y al responder ese correo la respuesta va directo a quien escribió. Usa la misma cuenta de Brevo de los correos de cuentas y el mismo `CRON_SECRETO` de los avisos push (si aún no existe, sigue los pasos 3 y 5 de "Avisos push").
+
+1. En Brevo, **SMTP & API → API Keys**, crea una **API key**. Es distinta de la SMTP key. No la subas al repositorio ni la pegues en `js/config.js`.
+2. En Supabase, **Edge Functions → Secrets**, crea estos secretos:
+   - `BREVO_API_KEY`: la API key de Brevo.
+   - `CONTACTO_DESTINO`: el correo que recibe los mensajes.
+   - `CONTACTO_REMITENTE`: el remitente verificado en Brevo (el mismo de los correos de cuentas).
+3. En **Edge Functions → Deploy a new function → Via Editor**, nómbrala `avisar-contacto` y pega `supabase/functions/avisar-contacto/index.ts`. Después, en sus ajustes, apaga **Verify JWT** (la protege `CRON_SECRETO`).
+4. En **SQL Editor**, ejecuta `supabase/migracion-005-contacto-por-correo.sql`.
+5. Prueba: envía un mensaje desde **Contacto**. Debe llegar al correo de `CONTACTO_DESTINO` en menos de un minuto.
+
+Para revisar: **Edge Functions → avisar-contacto → Logs** muestra cada envío y, si Brevo rechaza un correo, el motivo. Si el correo falla, el mensaje igual queda guardado en **Administración**. Si llegan más de 30 mensajes en una hora, los siguientes solo se guardan (freno contra abuso).
 
 ## Otras opciones de `js/config.js`
 
