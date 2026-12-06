@@ -4,7 +4,7 @@
 export const CUENTOS_BASE = [
   {
     id: 'monstruo-caries',
-    reparto: [{ tipo: 'nina', nombre: 'Sofía' }],
+    reparto: [{ tipo: 'nina', nombre: 'Isabella' }],
     titulo: 'Dientín y el monstruo de la Caries',
     tema: 'higiene',
     edad: '3 a 7 años',
@@ -12,13 +12,13 @@ export const CUENTOS_BASE = [
     color: '#C8EEFC',
     resumen: 'Dientín descubre por qué cepillarse antes de dormir lo protege de las bacterias.',
     paginas: [
-      { texto: 'En la boca de Sofía vivía un diente muy alegre llamado Dientín. Era blanco, brillante y le encantaba sonreír.', escena: { fondo: '#C8EEFC', emojis: ['✨', '😁', '✨'], animo: 'feliz' } },
-      { texto: 'Una noche, Sofía comió galletas y dulces… ¡y se fue a dormir sin cepillarse los dientes!', escena: { fondo: '#2C3E73', emojis: ['🍪', '🍬', '🌙', '🍭'], animo: 'sorpresa' } },
+      { texto: 'En la boca de Isabella vivía un diente muy alegre llamado Dientín. Era blanco, brillante y le encantaba sonreír.', escena: { fondo: '#C8EEFC', emojis: ['✨', '😁', '✨'], animo: 'feliz' } },
+      { texto: 'Una noche, Isabella comió galletas y dulces… ¡y se fue a dormir sin cepillarse los dientes!', escena: { fondo: '#2C3E73', emojis: ['🍪', '🍬', '🌙', '🍭'], animo: 'sorpresa' } },
       { texto: 'Mientras todos dormían, llegaron unas bacterias traviesas. «¡Qué rico azúcar!», decían. Y empezaron a hacer pequeños huequitos en Dientín.', escena: { fondo: '#FFC2CB', emojis: ['🦠', '🦠', '🦠'], animo: 'triste' } },
-      { texto: 'A la mañana siguiente, Dientín se sentía débil. «¡Sofía, ayúdame!», gritó con todas sus fuerzas.', escena: { fondo: '#FFE8EA', emojis: ['😢', '🆘'], animo: 'triste' } },
-      { texto: 'Sofía tomó su cepillo, le puso un poquito de crema dental con flúor y cepilló arriba, abajo y por todos lados, contando hasta 120.', escena: { fondo: '#E2F8EC', emojis: ['<img class="emo" src="icons/cepillo.svg" alt="">', '💦', '💧', '💦'], animo: 'guino', cepillo: true } },
+      { texto: 'A la mañana siguiente, Dientín se sentía débil. «¡Isabella, ayúdame!», gritó con todas sus fuerzas.', escena: { fondo: '#FFE8EA', emojis: ['😢', '🆘'], animo: 'triste' } },
+      { texto: 'Isabella tomó su cepillo, le puso un poquito de crema dental con flúor y cepilló arriba, abajo y por todos lados, contando hasta 120.', escena: { fondo: '#E2F8EC', emojis: ['<img class="emo" src="icons/cepillo.svg" alt="">', '💦', '💧', '💦'], animo: 'guino', cepillo: true } },
       { texto: 'Las bacterias salieron corriendo. «¡Ese cepillo es muy fuerte!», gritaban mientras se iban por el lavamanos.', escena: { fondo: '#C8EEFC', emojis: ['🦠💨', '🚿', '🦠💨'], animo: 'feliz', cepillo: true } },
-      { texto: 'Desde ese día, Sofía se cepilla después de comer y, sobre todo, antes de dormir. Y con mamá, papá o un adulto revisando que quede bien limpio.', escena: { fondo: '#FFF6DB', emojis: ['👩', '<img class="emo" src="icons/cepillo.svg" alt="">', '👧', '🌙'], animo: 'feliz' } },
+      { texto: 'Desde ese día, Isabella se cepilla después de comer y, sobre todo, antes de dormir. Y con mamá, papá o un adulto revisando que quede bien limpio.', escena: { fondo: '#FFF6DB', emojis: ['👩', '<img class="emo" src="icons/cepillo.svg" alt="">', '👧', '🌙'], animo: 'feliz' } },
       { texto: 'Dientín volvió a brillar. Y tú, ¿ya te cepillaste hoy? ¡Fin!', escena: { fondo: '#C8EEFC', emojis: ['⭐', '😁', '⭐'], animo: 'feliz' } },
     ],
   },
